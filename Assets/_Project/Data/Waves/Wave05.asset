@@ -1,0 +1,36 @@
+%YAML 1.1
+%TAG !u! tag:unity3d.com,2011:
+--- !u!114 &11400000
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 0}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 3bdf07320140dcc44838899ab037e5aa, type: 3}
+  m_Name: Wave05
+  m_EditorClassIdentifier: BachDang.Gameplay::BachDang.Gameplay.WaveData
+  label: "\u0110\u1EE3t 5 \u2014 B\u1ED1n l\u1EA1ch"
+  teaches: "Khong the phong ca bon \u2014 phai chon bo."
+  buildTime: 8
+  phaseSeconds: 52
+  supplyGrant: 180
+  waitForTide: 0
+  requiredPhase: 0
+  maxTideWait: 45
+  groups:
+  - enemy: {fileID: 11400000, guid: a8991773c5529ad4b87f2938a4812e0c, type: 2}
+    count: 10
+    spacing: 1.2
+    startDelay: 0
+    usesBankRoute: 0
+    routeIndex: 0
+  - enemy: {fileID: 11400000, guid: c57180b45bf5f794d8708c5249e05629, type: 2}
+    count: 6
+    spacing: 3
+    startDelay: 8
+    usesBankRoute: 0
+    routeIndex: 3
+  isBossWave: 0

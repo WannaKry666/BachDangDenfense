@@ -1,0 +1,59 @@
+%YAML 1.1
+%TAG !u! tag:unity3d.com,2011:
+--- !u!21 &2100000
+Material:
+  serializedVersion: 8
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_Name: M_Env_Crowd_LinhDung
+  m_Shader: {fileID: 4800000, guid: e4f7dab9c7577a3419b308ab5772169c, type: 3}
+  m_Parent: {fileID: 0}
+  m_ModifiedSerializedProperties: 0
+  m_ValidKeywords: []
+  m_InvalidKeywords: []
+  m_LightmapFlags: 4
+  m_EnableInstancingVariants: 1
+  m_DoubleSidedGI: 0
+  m_CustomRenderQueue: 2000
+  stringTagMap: {}
+  disabledShaderPasses: []
+  m_LockedProperties: 
+  m_SavedProperties:
+    serializedVersion: 3
+    m_TexEnvs:
+    - _BaseMap:
+        m_Texture: {fileID: 2800000, guid: a4092dfb4fcde4041b4aaa6e9ddc0ef0, type: 3}
+        m_Scale: {x: 1, y: 1}
+        m_Offset: {x: 0, y: 0}
+    - _BumpMap:
+        m_Texture: {fileID: 2800000, guid: 5ed60a6999c5a884b884d80021c77cdf, type: 3}
+        m_Scale: {x: 1, y: 1}
+        m_Offset: {x: 0, y: 0}
+    - _MaskMap:
+        m_Texture: {fileID: 0}
+        m_Scale: {x: 1, y: 1}
+        m_Offset: {x: 0, y: 0}
+    m_Ints: []
+    m_Floats:
+    - _AlphaClip: 0
+    - _BumpScale: 1
+    - _Cull: 2
+    - _Cutoff: 0.4
+    - _OccluderFade: 0
+    - _Smoothness: 0.2
+    - _Translucency: 0
+    - _VariationAmount: 0.3
+    - _VertexAO: 0
+    - _WetAmount: 0
+    - _WetTrail: 0.5
+    - _WindBend: 0
+    - _WindFlutter: 0
+    - _WindFrequency: 0.6
+    m_Colors:
+    - _BaseColor: {r: 0.86, g: 0.84, b: 0.8, a: 1}
+    - _ColorVariation: {r: 0.8, g: 0.78, b: 0.7, a: 1}
+    - _TranslucencyColor: {r: 0.75, g: 0.85, b: 0.34999996, a: 1}
+  m_BuildTextureStacks: []
+  m_AllowLocking: 1

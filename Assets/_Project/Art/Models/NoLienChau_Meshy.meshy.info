@@ -1,0 +1,7 @@
+{
+  "TaskId": "01a0c1e5-323a-74ce-915f-1f4ac76c955a",
+  "GenerationType": "Image-to-3D (meshy-7) + Remesh",
+  "ImageTaskId": "01a0c1dd-5bd9-7619-8f47-46838603ccd8",
+  "ModelTaskId": "01a0c1dd-eef9-72f8-8ce6-04b8fe87d091",
+  "Note": "Gen lai lan 2: dang thap cao hep thay cho gian thap be rong"
+}

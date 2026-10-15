@@ -1,0 +1,20 @@
+{
+    "name": "BachDang.Editor",
+    "rootNamespace": "",
+    "references": [
+        "BachDang.Core",
+        "BachDang.Gameplay",
+        "BachDang.UI",
+        "Unity.Splines",
+        "Unity.Mathematics",
+        "Unity.InputSystem",
+        "Unity.TextMeshPro",
+        "Unity.RenderPipelines.Universal.Runtime",
+        "Unity.RenderPipelines.Core.Runtime"
+    ],
+    "includePlatforms": [
+        "Editor"
+    ],
+    "autoReferenced": true,
+    "noEngineReferences": false
+}

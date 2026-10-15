@@ -1,0 +1,28 @@
+%YAML 1.1
+%TAG !u! tag:unity3d.com,2011:
+--- !u!114 &11400000
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 0}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: dc435f8ee85f48944bb5ecda8380d095, type: 3}
+  m_Name: Enemy_KyHam
+  m_EditorClassIdentifier: BachDang.Gameplay::BachDang.Gameplay.EnemyData
+  displayName: "K\u1EF3 h\u1EA1m Ho\u1EB1ng Th\xE1o"
+  maxHealth: 2500
+  armor: 40
+  fireResistance: 0.3
+  speed: 1.2
+  draft: 0.4
+  groundedSpeedFactor: 0.3
+  meleeDps: 60
+  volleyDamage: 18
+  volleyRate: 0.6
+  volleyRangeInCells: 5
+  bounty: 300
+  flagCost: 20
+  prefab: {fileID: 6674341708770066782, guid: 0315cb0f16993ba4992dfb0009ade914, type: 3}

@@ -1,0 +1,78 @@
+%YAML 1.1
+%TAG !u! tag:unity3d.com,2011:
+--- !u!114 &11400000
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 0}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 5708ad193e67d95488475c29b6d6241d, type: 3}
+  m_Name: Tower_CungThu
+  m_EditorClassIdentifier: BachDang.Gameplay::BachDang.Gameplay.TowerData
+  displayName: "Cung th\u1EE7"
+  description: "R\u1EBB, \u0111\xE1nh \u0111\u01A1n m\u1EE5c ti\xEAu, g\u1EA7n nh\u01B0
+    v\xF4 d\u1EE5ng tr\u01B0\u1EDBc gi\xE1p. B\u1EADc 2 ho\xE1 th\xE0nh N\u1ECF li\xEAn
+    ch\xE2u: xuy\xEAn gi\xE1p ho\xE0n to\xE0n, c\xE2u tr\u1EA3 l\u1EDDi cho L\xE2u
+    thuy\u1EC1n."
+  kind: 0
+  cost: 50
+  sellRefund: 0.7
+  damage: 8
+  damageType: 0
+  fireRate: 1.2
+  rangeInCells: 7
+  splashRadiusInCells: 0
+  ballistic: 0
+  projectileSpeed: 22
+  burnDamagePerSecond: 0
+  burnDuration: 4
+  upgrades:
+  - label: "Cung c\u1EE9ng"
+    cost: 50
+    damageBonus: 5
+    fireRateBonus: 0
+    rangeBonus: 0
+    becomes: 
+    changeDamageType: 0
+    damageType: 2
+    model: {fileID: 0}
+    extraUnits: 0
+    unitHealthBonus: 0
+  - label: "N\u1ECF li\xEAn ch\xE2u"
+    cost: 100
+    damageBonus: 32
+    fireRateBonus: -0.8
+    rangeBonus: 1
+    becomes: "N\u1ECF li\xEAn ch\xE2u"
+    changeDamageType: 1
+    damageType: 2
+    model: {fileID: 105651264933532273, guid: 2d7a278c47a48884cb1f9091c19a72ff, type: 3}
+    extraUnits: 0
+    unitHealthBonus: 0
+  - label: "D\xE2y g\xE2n"
+    cost: 140
+    damageBonus: 20
+    fireRateBonus: 0
+    rangeBonus: 0
+    becomes: 
+    changeDamageType: 0
+    damageType: 2
+    model: {fileID: 0}
+    extraUnits: 0
+    unitHealthBonus: 0
+  - label: "B\xE0n xoay"
+    cost: 252
+    damageBonus: 0
+    fireRateBonus: 0.2
+    rangeBonus: 0.5
+    becomes: 
+    changeDamageType: 0
+    damageType: 2
+    model: {fileID: 0}
+    extraUnits: 0
+    unitHealthBonus: 0
+  prefab: {fileID: 5584941562504585394, guid: 140c8ab0af9da0d41bb0451185ba5dca, type: 3}
+  projectilePrefab: {fileID: 4238254453681100946, guid: f6fa3d899f7b8fd428d5a34c82e4a7f2, type: 3}

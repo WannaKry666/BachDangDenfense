@@ -1,0 +1,23 @@
+%YAML 1.1
+%TAG !u! tag:unity3d.com,2011:
+--- !u!114 &11400000
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 0}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 71ed5dda99bf7724fb7ca49c45cedc04, type: 3}
+  m_Name: TideProfile_BachDang
+  m_EditorClassIdentifier: BachDang.Core::BachDang.Core.TideProfile
+  cycleSeconds: 70
+  startPhase: 0
+  idleFloor: 0.65
+  greatEbbFall: 8
+  greatEbbHold: 45
+  stakeThreshold: 0.4
+  highThreshold: 0.85
+  waterYAtLow: -1.9
+  waterYAtHigh: 0

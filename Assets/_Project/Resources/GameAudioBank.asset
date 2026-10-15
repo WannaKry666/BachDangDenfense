@@ -1,0 +1,101 @@
+%YAML 1.1
+%TAG !u! tag:unity3d.com,2011:
+--- !u!114 &11400000
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 0}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: ca6bad49b17a2c445b2b869444178eca, type: 3}
+  m_Name: GameAudioBank
+  m_EditorClassIdentifier: BachDang.Gameplay::BachDang.Gameplay.GameAudioBank
+  musicHold: {fileID: 8300000, guid: 60d4b2b3bad847e46a77ef4f818b9123, type: 3}
+  musicEbb: {fileID: 0}
+  musicVolume: 0.55
+  effects:
+  - id: 0
+    clips: []
+    volume: 0.5
+    pitchJitter: 0.08
+    minInterval: 0.07
+  - id: 1
+    clips: []
+    volume: 0.8
+    pitchJitter: 0.08
+    minInterval: 0.06
+  - id: 2
+    clips: []
+    volume: 0.5
+    pitchJitter: 0.08
+    minInterval: 0.07
+  - id: 3
+    clips: []
+    volume: 0.8
+    pitchJitter: 0.08
+    minInterval: 0.06
+  - id: 4
+    clips: []
+    volume: 0.8
+    pitchJitter: 0.08
+    minInterval: 0.06
+  - id: 5
+    clips: []
+    volume: 0.8
+    pitchJitter: 0.08
+    minInterval: 0.06
+  - id: 6
+    clips: []
+    volume: 0.8
+    pitchJitter: 0.08
+    minInterval: 0.06
+  - id: 7
+    clips: []
+    volume: 1
+    pitchJitter: 0
+    minInterval: 0.5
+  - id: 8
+    clips: []
+    volume: 1
+    pitchJitter: 0
+    minInterval: 0.5
+  - id: 9
+    clips: []
+    volume: 0.8
+    pitchJitter: 0.08
+    minInterval: 0.06
+  - id: 10
+    clips: []
+    volume: 0.8
+    pitchJitter: 0.08
+    minInterval: 0.06
+  - id: 11
+    clips: []
+    volume: 1
+    pitchJitter: 0
+    minInterval: 0.5
+  - id: 12
+    clips: []
+    volume: 1
+    pitchJitter: 0
+    minInterval: 0.5
+  - id: 13
+    clips: []
+    volume: 1
+    pitchJitter: 0
+    minInterval: 0.5
+  - id: 14
+    clips:
+    - {fileID: 8300000, guid: 528eb077d75d38a41b2b7c8ac20462e4, type: 3}
+    - {fileID: 8300000, guid: 2444f8b73718d5b4eafb96e0ac90e367, type: 3}
+    - {fileID: 8300000, guid: 9fe9647b29649184d93a15fb2e46168e, type: 3}
+    - {fileID: 8300000, guid: c647cb165ac42784fb34760396a767ed, type: 3}
+    - {fileID: 8300000, guid: 39840a60048d62e4e91fa1c93ebc4b35, type: 3}
+    - {fileID: 8300000, guid: f389276cd04496a439db5d0687919076, type: 3}
+    - {fileID: 8300000, guid: 44f6e9549fb71204da7bec0315b6f4d6, type: 3}
+    - {fileID: 8300000, guid: 6574edee75e163944abaac7b4fe94672, type: 3}
+    volume: 0.55
+    pitchJitter: 0.12
+    minInterval: 0.15

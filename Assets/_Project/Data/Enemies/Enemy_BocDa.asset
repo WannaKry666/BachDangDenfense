@@ -1,0 +1,28 @@
+%YAML 1.1
+%TAG !u! tag:unity3d.com,2011:
+--- !u!114 &11400000
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 0}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: dc435f8ee85f48944bb5ecda8380d095, type: 3}
+  m_Name: Enemy_BocDa
+  m_EditorClassIdentifier: BachDang.Gameplay::BachDang.Gameplay.EnemyData
+  displayName: "Thuy\u1EC1n b\u1ECDc \u0111\xE1"
+  maxHealth: 260
+  armor: 30
+  fireResistance: 0.8
+  speed: 2.2
+  draft: 0.26
+  groundedSpeedFactor: 0.5
+  meleeDps: 12
+  volleyDamage: 8
+  volleyRate: 0.6
+  volleyRangeInCells: 3
+  bounty: 22
+  flagCost: 2
+  prefab: {fileID: 9146197073481179523, guid: 3f03d640a0f750c4dab1ded7dc85809f, type: 3}

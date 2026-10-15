@@ -1,0 +1,54 @@
+%YAML 1.1
+%TAG !u! tag:unity3d.com,2011:
+--- !u!114 &11400000
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 0}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 5708ad193e67d95488475c29b6d6241d, type: 3}
+  m_Name: Tower_HoaTien
+  m_EditorClassIdentifier: BachDang.Gameplay::BachDang.Gameplay.TowerData
+  displayName: "Ho\u1EA3 ti\u1EC5n"
+  description: "S\xE1t th\u01B0\u01A1ng theo th\u1EDDi gian. Kh\u1EAFc thuy\u1EC1n
+    g\u1ED7, v\xF4 hi\u1EC7u tr\u01B0\u1EDBc thuy\u1EC1n b\u1ECDc da."
+  kind: 0
+  cost: 90
+  sellRefund: 0.7
+  damage: 5
+  damageType: 1
+  fireRate: 0.6
+  rangeInCells: 10
+  splashRadiusInCells: 0
+  ballistic: 0
+  projectileSpeed: 22
+  burnDamagePerSecond: 12
+  burnDuration: 4
+  upgrades:
+  - label: "D\u1EA7u l\u1EEDa"
+    cost: 90
+    damageBonus: 3
+    fireRateBonus: 0
+    rangeBonus: 0
+    becomes: 
+    changeDamageType: 0
+    damageType: 2
+    model: {fileID: 0}
+    extraUnits: 0
+    unitHealthBonus: 0
+  - label: "T\xEAn l\u1EEDa k\xE9p"
+    cost: 162
+    damageBonus: 0
+    fireRateBonus: 0.3
+    rangeBonus: 0
+    becomes: 
+    changeDamageType: 0
+    damageType: 2
+    model: {fileID: 0}
+    extraUnits: 0
+    unitHealthBonus: 0
+  prefab: {fileID: 7322343624221684934, guid: 3a0116dbf539f25448442c2d0a06f6e8, type: 3}
+  projectilePrefab: {fileID: 4238254453681100946, guid: 6233d42f7639e364cae20e16824432c9, type: 3}

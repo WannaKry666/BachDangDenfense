@@ -1,0 +1,56 @@
+%YAML 1.1
+%TAG !u! tag:unity3d.com,2011:
+--- !u!114 &11400000
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 0}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 5708ad193e67d95488475c29b6d6241d, type: 3}
+  m_Name: Tower_MayBanDa
+  m_EditorClassIdentifier: BachDang.Gameplay::BachDang.Gameplay.TowerData
+  displayName: "M\xE1y b\u1EAFn \u0111\xE1"
+  description: "N\u1ED5 di\u1EC7n r\u1ED9ng. \u0110\u1EA1n bay t\u1EDBi ch\u1ED7
+    \u0111o\xE1n tr\u01B0\u1EDBc r\u1ED3i n\u1ED5 \u2014 tr\u1ECB thuy\u1EC1n l\u1EDBn
+    ch\u1EADm, th\u01B0\u1EDDng tr\u01B0\u1EE3t thuy\u1EC1n nh\u1ECF nhanh. Ch\u1EC9
+    \u0111\u1EB7t \u0111\u01B0\u1EE3c tr\xEAn g\xF2 cao."
+  kind: 3
+  cost: 130
+  sellRefund: 0.7
+  damage: 60
+  damageType: 3
+  fireRate: 0.35
+  rangeInCells: 12
+  splashRadiusInCells: 2.5
+  ballistic: 1
+  projectileSpeed: 14
+  burnDamagePerSecond: 0
+  burnDuration: 4
+  upgrades:
+  - label: "\u0110\xE1 n\u1EB7ng"
+    cost: 120
+    damageBonus: 45
+    fireRateBonus: 0
+    rangeBonus: 0
+    becomes: 
+    changeDamageType: 0
+    damageType: 2
+    model: {fileID: 0}
+    extraUnits: 0
+    unitHealthBonus: 0
+  - label: "\u0110\xF2n b\u1EA9y d\xE0i"
+    cost: 200
+    damageBonus: 0
+    fireRateBonus: 0.12
+    rangeBonus: 2
+    becomes: 
+    changeDamageType: 0
+    damageType: 2
+    model: {fileID: 0}
+    extraUnits: 0
+    unitHealthBonus: 0
+  prefab: {fileID: 7225541505400804570, guid: 2b2695041a4e3034e903fda4e7656bd4, type: 3}
+  projectilePrefab: {fileID: 2950322799914045909, guid: 766b16661e3d19f49982df98efd722c4, type: 3}

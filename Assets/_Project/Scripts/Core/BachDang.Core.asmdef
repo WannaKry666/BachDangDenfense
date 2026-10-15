@@ -1,0 +1,7 @@
+{
+    "name": "BachDang.Core",
+    "rootNamespace": "BachDang.Core",
+    "references": [],
+    "autoReferenced": true,
+    "noEngineReferences": false
+}

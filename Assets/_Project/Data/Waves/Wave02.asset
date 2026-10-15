@@ -1,0 +1,36 @@
+%YAML 1.1
+%TAG !u! tag:unity3d.com,2011:
+--- !u!114 &11400000
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 0}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 3bdf07320140dcc44838899ab037e5aa, type: 3}
+  m_Name: Wave02
+  m_EditorClassIdentifier: BachDang.Gameplay::BachDang.Gameplay.WaveData
+  label: "\u0110\u1EE3t 2 \u2014 Th\u0103m d\xF2"
+  teaches: Mot can cu khong du.
+  buildTime: 10
+  phaseSeconds: 38
+  supplyGrant: 130
+  waitForTide: 0
+  requiredPhase: 1
+  maxTideWait: 45
+  groups:
+  - enemy: {fileID: 11400000, guid: a8991773c5529ad4b87f2938a4812e0c, type: 2}
+    count: 8
+    spacing: 1.8
+    startDelay: 0
+    usesBankRoute: 0
+    routeIndex: -1
+  - enemy: {fileID: 11400000, guid: 041be67fae8e63743b29ff7443bf8092, type: 2}
+    count: 3
+    spacing: 2.5
+    startDelay: 12
+    usesBankRoute: 0
+    routeIndex: -1
+  isBossWave: 0

@@ -1,0 +1,7 @@
+{
+  "TaskId": "01a0c167-8301-731a-954c-2fd2d733a88c",
+  "GenerationType": "Image-to-3D (meshy-7) + Remesh",
+  "ImageTaskId": "01a0c160-4094-76cd-94ee-879c5a062774",
+  "ModelTaskId": "01a0c161-90c6-72aa-a632-355b70c33096",
+  "Triangles": 18888
+}

@@ -1,0 +1,12 @@
+{
+    "name": "BachDang.UI",
+    "rootNamespace": "BachDang.UI",
+    "references": [
+        "BachDang.Core",
+        "BachDang.Gameplay",
+        "Unity.InputSystem",
+        "Unity.TextMeshPro"
+    ],
+    "autoReferenced": true,
+    "noEngineReferences": false
+}

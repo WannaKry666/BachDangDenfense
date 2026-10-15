@@ -1,0 +1,28 @@
+%YAML 1.1
+%TAG !u! tag:unity3d.com,2011:
+--- !u!114 &11400000
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 0}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: dc435f8ee85f48944bb5ecda8380d095, type: 3}
+  m_Name: Enemy_LauThuyen
+  m_EditorClassIdentifier: BachDang.Gameplay::BachDang.Gameplay.EnemyData
+  displayName: "L\xE2u thuy\u1EC1n"
+  maxHealth: 500
+  armor: 20
+  fireResistance: 0
+  speed: 1.4
+  draft: 0.2
+  groundedSpeedFactor: 0.35
+  meleeDps: 25
+  volleyDamage: 12
+  volleyRate: 0.6
+  volleyRangeInCells: 4.5
+  bounty: 40
+  flagCost: 3
+  prefab: {fileID: 4277257634323658416, guid: 0a4bfcca1581e1641830d153cac368da, type: 3}

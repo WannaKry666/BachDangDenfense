@@ -1,0 +1,62 @@
+%YAML 1.1
+%TAG !u! tag:unity3d.com,2011:
+--- !u!21 &2100000
+Material:
+  serializedVersion: 8
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_Name: M_Env_Ground
+  m_Shader: {fileID: 4800000, guid: cab84df81b0112144985e45ab3f512ce, type: 3}
+  m_Parent: {fileID: 0}
+  m_ModifiedSerializedProperties: 0
+  m_ValidKeywords: []
+  m_InvalidKeywords: []
+  m_LightmapFlags: 4
+  m_EnableInstancingVariants: 1
+  m_DoubleSidedGI: 0
+  m_CustomRenderQueue: -1
+  stringTagMap: {}
+  disabledShaderPasses: []
+  m_LockedProperties: 
+  m_SavedProperties:
+    serializedVersion: 3
+    m_TexEnvs:
+    - _AlbedoArr:
+        m_Texture: {fileID: 18700000, guid: 116364e84d2497243af9693d7ab38b30, type: 3}
+        m_Scale: {x: 1, y: 1}
+        m_Offset: {x: 0, y: 0}
+    - _Control0:
+        m_Texture: {fileID: 2800000, guid: a4aab142d1c80f14d96d0c07b57214d5, type: 3}
+        m_Scale: {x: 1, y: 1}
+        m_Offset: {x: 0, y: 0}
+    - _Control1:
+        m_Texture: {fileID: 2800000, guid: 209ab22e0c666844c9eacbd605f442f7, type: 3}
+        m_Scale: {x: 1, y: 1}
+        m_Offset: {x: 0, y: 0}
+    - _MaskArr:
+        m_Texture: {fileID: 18700000, guid: 9b6284d65449ac74dae504a59b3157d0, type: 3}
+        m_Scale: {x: 1, y: 1}
+        m_Offset: {x: 0, y: 0}
+    - _NormalArr:
+        m_Texture: {fileID: 18700000, guid: 7c4a1b85e7c814d438a78758453bf2fe, type: 3}
+        m_Scale: {x: 1, y: 1}
+        m_Offset: {x: 0, y: 0}
+    m_Ints: []
+    m_Floats:
+    - _DampBelowHigh: 0.55
+    - _HeightBlend: 0.18
+    - _MacroScale: 0.035
+    - _MacroStrength: 0.22
+    - _NormalStrength: 1
+    - _RockSlopeMax: 0.62
+    - _RockSlopeMin: 0.38
+    - _WetTrail: 0.7
+    m_Colors:
+    - _ControlRect: {r: -208, g: -228, b: 0.001953125, a: 0.001953125}
+    - _Tiling0: {r: 3.5, g: 4.5, b: 5, a: 4.5}
+    - _Tiling1: {r: 4.5, g: 7, b: 0, a: 0}
+    - _Tint0: {r: 0.84, g: 0.82, b: 0.76, a: 1}
+  m_BuildTextureStacks: []
+  m_AllowLocking: 1
