@@ -39,6 +39,7 @@ namespace BachDang.Gameplay
         void Awake()
         {
             health = GetComponent<Health>();
+            burning = GetComponent<BurningStatus>();
             Measure();
             BuildFire();
         }
@@ -53,11 +54,13 @@ namespace BachDang.Gameplay
             if (health != null) health.Died -= OnDied;
         }
 
+        /// <summary>BurningStatus.Apply gọi khi vừa gắn vệt cháy lên thuyền này.</summary>
+        public void Bind(BurningStatus status) => burning = status;
+
         void Update()
         {
             if (fire == null) return;
 
-            if (burning == null) burning = GetComponent<BurningStatus>();
             bool shouldBurn = burning != null && burning.IsBurning;
 
             if (shouldBurn == fire.isEmitting) return;

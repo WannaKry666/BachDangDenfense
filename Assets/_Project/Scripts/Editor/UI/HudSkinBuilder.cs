@@ -1,4 +1,5 @@
 using System.Text;
+using BachDang.Gameplay;
 using BachDang.UI;
 using TMPro;
 using UnityEditor;
@@ -13,11 +14,13 @@ namespace BachDang.EditorTools.UI
     /// đang mở, và sắp lại bố cục theo kiểu thủ thành:
     ///
     ///  · Tài nguyên → ba ô đồng thau góc trên trái, biểu tượng trong hốc tròn.
-    ///  · Đồng hồ NƯỚC RÚT SAU → mặt trống đồng to giữa trên, trên vệt mực
-    ///    (trước đây là dòng chữ nhỏ nhất dưới đáy thước triều).
-    ///  · Bảng (thước triều, quân lệnh, công trình, hướng dẫn, tạm dừng, kết
-    ///    thúc) → khung đồng thau 9-slice; nút → nút đồng thau.
-    ///  · Thanh uy tín → khung thanh + dải lửa vàng (cắt bằng mặt nạ, không bóp méo).
+    ///  · Đồng hồ NƯỚC RÚT SAU → mặt trống đồng to giữa trên, trên vệt mực.
+    ///    Thước triều đứng cũ trùng việc với đồng hồ nên bị gỡ khỏi HUD.
+    ///  · Bảng (quân lệnh, công trình, hướng dẫn, tạm dừng, kết thúc) → khung
+    ///    đồng thau 9-slice; nút → nút đồng thau.
+    ///  · Khối anh hùng góc dưới trái: chân dung tròn Ngô Quyền, thanh máu
+    ///    (khung thanh + dải lửa, cắt bằng mặt nạ), hai ô quân lệnh tròn.
+    ///    Thanh xây công trình (BuildRing) nằm góc dưới phải.
     ///
     /// Chạy lại được: mảnh nào đã dựng thì tìm lại theo tên, không tạo trùng.
     /// Không đụng logic — chỉ sprite, màu, vị trí và vài tham chiếu hiển thị.
@@ -235,9 +238,13 @@ namespace BachDang.EditorTools.UI
             SetField(clock, "timeText", p => p.objectReferenceValue = timeText);
             SetField(clock, "labelText", p => p.objectReferenceValue = labelText);
 
-            // Dòng đếm ngược nhỏ cũ dưới thước triều — nay trùng với đồng hồ lớn.
-            var oldCountdown = Find(hud, "Thuoc Trieu/Dem Nguoc Coc");
-            if (oldCountdown != null) oldCountdown.gameObject.SetActive(false);
+            // Thước triều cũ trùng việc với đồng hồ — gỡ hẳn.
+            var gauge = Find(hud, "Thuoc Trieu");
+            if (gauge != null)
+            {
+                Object.DestroyImmediate(gauge.gameObject);
+                log.Append("đã bỏ thước triều\n");
+            }
 
             // Hướng dẫn lùi xuống, nhường chỗ cho đồng hồ.
             var tutorial = Find(hud, "Huong Dan");
@@ -275,7 +282,7 @@ namespace BachDang.EditorTools.UI
             float panel = skin.panelBorderScale, button = skin.buttonBorderScale;
             string[] panels =
             {
-                "Thuoc Trieu", "Thanh Quan Lenh", "Huong Dan", "Bang Cong Trinh/Khung",
+                "Huong Dan",
                 "Tam Dung/Man Che/Bang", "Ket Thuc Tran/Man Che/Bang"
             };
             foreach (var path in panels)
@@ -285,14 +292,9 @@ namespace BachDang.EditorTools.UI
                 Dress(rect.GetComponent<Image>(), skin.panel, panel);
             }
 
-            // Bảng công trình: phần bật/tắt là con "Khung"; gốc chỉ là vùng neo,
-            // phải trong suốt — mặc sprite lên gốc là khung rỗng hiện thường trực.
-            var inspectorRoot = Find(hud, "Bang Cong Trinh");
-            var inspectorImage = inspectorRoot != null ? inspectorRoot.GetComponent<Image>() : null;
-            if (inspectorImage != null) { inspectorImage.sprite = null; inspectorImage.enabled = false; }
-
-            // Mọi nút trong bảng công trình, menu tạm dừng, màn kết thúc.
-            foreach (var path in new[] { "Bang Cong Trinh", "Tam Dung", "Ket Thuc Tran" })
+            // Mọi nút trong menu tạm dừng, màn kết thúc. Vòng nút công trình
+            // (TowerInspector) tự dựng và tự mặc da lúc chạy.
+            foreach (var path in new[] { "Tam Dung", "Ket Thuc Tran" })
             {
                 var rect = Find(hud, path);
                 if (rect == null) continue;
@@ -309,31 +311,271 @@ namespace BachDang.EditorTools.UI
 
         // ---------------------------------------------------------------- quân lệnh
 
+        // Bố cục khối anh hùng góc dưới trái (pixel ở 1920×1080), không khung nền:
+        //   ( chân dung )
+        //   ( Ngô Quyền )  [ thanh máu    ]
+        //   [ bảng tên  ]   (1)    (2)      ← hai quân lệnh tròn, tên ở dưới
+        const string PortraitPath = "Assets/_Project/Art/UI/Portraits/NgoQuyen_Portrait.png";
+        static readonly Vector2 HeroSize = new(600f, 214f);
+        const float PortraitSize = 190f, PortraitY = 22f, ColumnX = 204f;
+        const float BarHeight = 38f, BarTop = -40f;
+        const int SkillCount = 2;
+        const float SkillSize = 84f, SkillStep = 124f, SkillY = 40f;
+        // Lòng tối của nut_tron chiếm chừng 66% đường kính — chân dung/tấm che lùi vào chừng ấy.
+        const float RoundInset = 0.17f;
+
+        static Sprite Circle => AssetDatabase.GetBuiltinExtraResource<Sprite>("UI/Skin/Knob.psd");
+
         static void SkinCommanderBar(RectTransform hud, UISkin skin)
         {
             var bar = Find(hud, "Thanh Quan Lenh");
             if (bar == null) return;
 
+            // Thanh xây công trình đã sang góc dưới phải; khối anh hùng chiếm góc dưới trái.
+            Place(bar, Vector2.zero, Vector2.zero, new Vector2(24f, 16f), HeroSize);
+            // Không khung bảng: các mảnh nổi thẳng trên mặt trận. Tắt luôn để không chặn chuột.
+            var barImage = bar.GetComponent<Image>();
+            if (barImage != null) barImage.enabled = false;
+            float columnWidth = HeroSize.x - ColumnX;
+
+            var portrait = SkinPortrait(bar, skin);
+
+            AssignSkillIcons();
+            var abilities = Object.FindFirstObjectByType<CommanderAbilities>()?.Abilities;
+
+            // Chỉ giữ hai ô quân lệnh; ô thừa gỡ hẳn khỏi cảnh.
             foreach (var slot in bar.GetComponentsInChildren<AbilitySlot>(true))
             {
-                var image = slot.GetComponent<Image>();
-                Dress(image, skin.button, skin.buttonBorderScale);
-                // Màu trạng thái nay là màu NHUỘM lên đồng thau, không phải màu nền.
-                SetField(slot, "ready", p => p.colorValue = Color.white);
-                SetField(slot, "waiting", p => p.colorValue = new Color(0.5f, 0.5f, 0.5f, 1f));
-                SetField(slot, "suppressed", p => p.colorValue = new Color(1f, 0.5f, 0.45f, 1f));
+                int index = new SerializedObject(slot).FindProperty("index").intValue;
+                if (index >= SkillCount) { Object.DestroyImmediate(slot.gameObject); continue; }
+                var data = abilities != null && index < abilities.Count ? abilities[index] : null;
+                SkinSkill(slot, index, data != null && data.icon != null, skin);
             }
 
-            var track = Find(bar, "Ranh Uy Tin");
-            var fill = Find(bar, "Ranh Uy Tin/Uy Tin") ?? Find(bar, "Ranh Uy Tin/Kenh/Uy Tin");
-            if (track == null || fill == null) { log.Append("thiếu thanh uy tín\n"); return; }
+            // Thanh máu ngay trên hàng quân lệnh.
+            var healthTrack = Child(bar, "Ranh Mau");
+            Place(healthTrack, new Vector2(0f, 1f), new Vector2(0f, 1f), new Vector2(ColumnX, BarTop), new Vector2(columnWidth, BarHeight));
+            var healthFill = Child(Child(healthTrack, "Kenh"), "Mau");
+            var healthImage = FlameBar(healthTrack, healthFill, skin);
+            var healthText = BarLabel(healthTrack, "Chu Mau");
 
-            track.sizeDelta = new Vector2(track.sizeDelta.x, 38f);
-            track.anchoredPosition = new Vector2(track.anchoredPosition.x, -24f);
-            Dress(track.GetComponent<Image>(), skin.barFrame, skin.buttonBorderScale);
+            // Uy tín đã bỏ khỏi lối chơi — gỡ thanh và chữ của nó nếu còn sót.
+            foreach (var path in new[] { "Chu Uy Tin", "Ranh Uy Tin" })
+            {
+                var old = Find(bar, path);
+                if (old != null) Object.DestroyImmediate(old.gameObject);
+            }
 
-            // Kênh lửa nằm trong lòng khung (chừa cuộn xoắn bên trái). CommanderBar
-            // đo chiều dài thanh từ cha của phần tô, nên phần tô phải nằm trong kênh.
+            // Dòng báo từ chối nổi ngay trên khối, canh trái.
+            var message = Find(bar, "Bao Tu Choi");
+            if (message != null)
+            {
+                Place(message, new Vector2(0f, 1f), new Vector2(0f, 0f), new Vector2(4f, 8f), new Vector2(620f, 26f));
+                var t = message.GetComponent<TMP_Text>();
+                if (t != null) t.alignment = TextAlignmentOptions.BottomLeft;
+            }
+
+            var commander = bar.GetComponent<CommanderBar>();
+            if (commander != null)
+            {
+                SetField(commander, "portrait", p => p.objectReferenceValue = portrait);
+                SetField(commander, "healthFill", p => p.objectReferenceValue = healthFill);
+                SetField(commander, "healthImage", p => p.objectReferenceValue = healthImage);
+                SetField(commander, "healthText", p => p.objectReferenceValue = healthText);
+            }
+            log.Append("anh hùng: chân dung tròn + máu + 2 quân lệnh tròn, góc dưới trái\n");
+        }
+
+        const string AbilityDir = "Assets/_Project/Data/Abilities/";
+        const string SkillIconDir = "Assets/_Project/Art/UI/Skills/";
+
+        /// <summary>
+        /// Gán hình cho quân lệnh theo tên: Ability_HoaCong ↔ Skills/HoaCong.png.
+        /// Hình không có thì giữ nguyên (ô chỉ hiện số phím).
+        /// </summary>
+        static void AssignSkillIcons()
+        {
+            foreach (var guid in AssetDatabase.FindAssets("t:AbilityData", new[] { AbilityDir.TrimEnd('/') }))
+            {
+                var path = AssetDatabase.GUIDToAssetPath(guid);
+                var data = AssetDatabase.LoadAssetAtPath<AbilityData>(path);
+                string key = System.IO.Path.GetFileNameWithoutExtension(path).Replace("Ability_", "");
+                var icon = AssetDatabase.LoadAssetAtPath<Sprite>(SkillIconDir + key + ".png");
+                if (data == null || icon == null || data.icon == icon) continue;
+                data.icon = icon;
+                EditorUtility.SetDirty(data);
+                AssetDatabase.SaveAssetIfDirty(data);
+                log.Append("hình quân lệnh: ").Append(key).Append('\n');
+            }
+        }
+
+        /// <summary>
+        /// Ô quân lệnh tròn: vòng đồng nut_tron, hình quân lệnh cắt tròn trong lòng
+        /// (hoặc số phím to nếu chưa có hình), tấm che hồi chiêu quét vòng
+        /// (AbilitySlot nhận ra Image Filled), tên ở dưới.
+        /// </summary>
+        static void SkinSkill(AbilitySlot slot, int index, bool hasIcon, UISkin skin)
+        {
+            var rect = (RectTransform)slot.transform;
+            Place(rect, Vector2.zero, Vector2.zero,
+                  new Vector2(ColumnX + index * SkillStep + (SkillStep - SkillSize) * 0.5f, SkillY),
+                  new Vector2(SkillSize, SkillSize));
+
+            Dress(slot.GetComponent<Image>(), skin.roundButton, 1f);
+            // Màu trạng thái nay là màu NHUỘM lên đồng thau, không phải màu nền.
+            SetField(slot, "ready", p => p.colorValue = Color.white);
+            SetField(slot, "waiting", p => p.colorValue = new Color(0.5f, 0.5f, 0.5f, 1f));
+            SetField(slot, "suppressed", p => p.colorValue = new Color(1f, 0.5f, 0.45f, 1f));
+
+            var veil = Child(rect, "Man Hoi Chieu");
+            veil.anchorMin = Vector2.zero;
+            veil.anchorMax = Vector2.one;
+            veil.pivot = new Vector2(0.5f, 0.5f);
+            veil.offsetMin = Vector2.one * SkillSize * RoundInset;
+            veil.offsetMax = -veil.offsetMin;
+            var veilImage = ImageOn(veil);
+            veilImage.sprite = Circle;
+            veilImage.type = Image.Type.Filled;
+            veilImage.fillMethod = Image.FillMethod.Radial360;
+            veilImage.fillOrigin = (int)Image.Origin360.Top;
+            veilImage.fillClockwise = true;
+            veilImage.fillAmount = 0f;
+            veilImage.preserveAspect = false;
+            veilImage.color = new Color(0f, 0f, 0f, 0.65f);
+            veilImage.raycastTarget = false;
+            veil.SetAsFirstSibling();
+
+            // Hình nằm dưới tấm che: mặt nạ tròn đúng lòng vòng đồng, giống chân dung.
+            var iconMask = Child(rect, "Bieu Tuong");
+            iconMask.anchorMin = Vector2.zero;
+            iconMask.anchorMax = Vector2.one;
+            iconMask.offsetMin = Vector2.one * SkillSize * RoundInset;
+            iconMask.offsetMax = -iconMask.offsetMin;
+            var iconMaskImage = ImageOn(iconMask);
+            iconMaskImage.sprite = Circle;
+            iconMaskImage.raycastTarget = false;
+            var mask = iconMask.GetComponent<Mask>();
+            if (mask == null) mask = iconMask.gameObject.AddComponent<Mask>();
+            mask.showMaskGraphic = false;
+            iconMask.SetAsFirstSibling();
+
+            var icon = Child(iconMask, "Hinh");
+            icon.anchorMin = Vector2.zero;
+            icon.anchorMax = Vector2.one;
+            icon.offsetMin = icon.offsetMax = Vector2.zero;
+            var iconImage = ImageOn(icon);
+            iconImage.preserveAspect = false;
+            iconImage.raycastTarget = false;
+            iconImage.enabled = false;   // AbilitySlot.Fill bật lên khi quân lệnh có hình
+            SetField(slot, "iconImage", p => p.objectReferenceValue = iconImage);
+
+            var centre = new Vector2(0.5f, 0.5f);
+            var below = new Vector2(0.5f, 0f);
+            var top = new Vector2(0.5f, 1f);
+
+            // Có hình: số phím thành huy hiệu đồng nhỏ ở góc dưới phải. Không có: số to giữa lòng.
+            var badge = Child(rect, "Huy Hieu Phim");
+            Place(badge, new Vector2(1f, 0f), centre, new Vector2(-8f, 10f), new Vector2(30f, 30f));
+            var badgeImage = ImageOn(badge);
+            Dress(badgeImage, skin.roundButton, 1f);
+            badgeImage.raycastTarget = false;
+            badge.gameObject.SetActive(hasIcon);
+            if (hasIcon)
+                SlotText(rect, "Phim", new Vector2(1f, 0f), centre, new Vector2(-8f, 10f), new Vector2(30f, 30f), 17f, FontStyles.Bold, new Color(1f, 0.85f, 0.45f));
+            else
+                SlotText(rect, "Phim", centre, centre, Vector2.zero, new Vector2(SkillSize, 40f), 30f, FontStyles.Bold, new Color(1f, 0.85f, 0.45f));
+            var key = Find(rect, "Phim");
+            if (key != null) key.SetAsLastSibling();
+            SlotText(rect, "Dem", centre, centre, Vector2.zero, new Vector2(SkillSize, 34f), 22f, FontStyles.Bold, Color.white);
+            SlotText(rect, "Ten", below, top, new Vector2(0f, -2f), new Vector2(SkillStep + 4f, 20f), 15f, FontStyles.Bold, new Color(1f, 0.93f, 0.74f));
+
+            // Quân lệnh không còn giá uy tín.
+            var cost = Find(rect, "Gia");
+            if (cost != null) Object.DestroyImmediate(cost.gameObject);
+        }
+
+        static void SlotText(RectTransform slot, string name, Vector2 anchor, Vector2 pivot, Vector2 pos, Vector2 size,
+                             float fontSize, FontStyles style, Color color)
+        {
+            var rect = Find(slot, name);
+            if (rect == null) { log.Append("ô quân lệnh thiếu ").Append(name).Append('\n'); return; }
+            Place(rect, anchor, pivot, pos, size);
+            var t = rect.GetComponent<TMP_Text>();
+            if (t == null) return;
+            t.fontSize = fontSize;
+            t.fontStyle = style;
+            t.color = color;
+            t.alignment = TextAlignmentOptions.Center;
+            t.textWrappingMode = TextWrappingModes.NoWrap;
+            t.overflowMode = TextOverflowModes.Overflow;
+        }
+
+        /// <summary>Khung chân dung tròn Ngô Quyền bên trái khối. Trả về ảnh chân dung.</summary>
+        static Image SkinPortrait(RectTransform bar, UISkin skin)
+        {
+            var box = Child(bar, "Khung Anh Hung");
+            Place(box, Vector2.zero, Vector2.zero, new Vector2(0f, PortraitY), new Vector2(PortraitSize, PortraitSize));
+            var ring = ImageOn(box);
+            Dress(ring, skin.roundButton, 1f);
+            ring.raycastTarget = false;
+
+            // Mặt nạ tròn đúng lòng vòng đồng; chân dung vuông bị cắt thành hình tròn.
+            var mask = Child(box, "Mat Na");
+            mask.anchorMin = Vector2.zero;
+            mask.anchorMax = Vector2.one;
+            mask.offsetMin = Vector2.one * PortraitSize * RoundInset;
+            mask.offsetMax = -mask.offsetMin;
+            var maskImage = ImageOn(mask);
+            maskImage.sprite = Circle;
+            maskImage.color = Color.white;
+            maskImage.raycastTarget = false;
+            var maskComp = mask.GetComponent<Mask>();
+            if (maskComp == null) maskComp = mask.gameObject.AddComponent<Mask>();
+            maskComp.showMaskGraphic = false;
+
+            var face = Find(box, "Chan Dung") ?? Child(mask, "Chan Dung");
+            face.SetParent(mask, false);
+            face.anchorMin = Vector2.zero;
+            face.anchorMax = Vector2.one;
+            face.offsetMin = face.offsetMax = Vector2.zero;
+            var faceImage = ImageOn(face);
+            faceImage.sprite = AssetDatabase.LoadAssetAtPath<Sprite>(PortraitPath);
+            faceImage.preserveAspect = false;
+            faceImage.raycastTarget = false;
+            faceImage.enabled = faceImage.sprite != null;
+            if (faceImage.sprite == null) log.Append("thiếu ảnh chân dung ").Append(PortraitPath).Append('\n');
+
+            // Khung vuông bản trước — bỏ.
+            var oldFrame = Find(box, "Vien");
+            if (oldFrame != null) Object.DestroyImmediate(oldFrame.gameObject);
+
+            // Bảng tên đè mép dưới vòng.
+            var plate = Child(box, "Bang Ten");
+            Place(plate, new Vector2(0.5f, 0f), new Vector2(0.5f, 0.5f), new Vector2(0f, 4f), new Vector2(PortraitSize - 24f, 32f));
+            plate.SetAsLastSibling();
+            var plateImage = ImageOn(plate);
+            Dress(plateImage, skin.button, skin.buttonBorderScale);
+            plateImage.raycastTarget = false;
+            var name = Child(plate, "Ten");
+            name.anchorMin = Vector2.zero;
+            name.anchorMax = Vector2.one;
+            name.offsetMin = name.offsetMax = Vector2.zero;
+            TextOn(name, 18, FontStyles.Bold).text = "NGÔ QUYỀN";
+
+            return faceImage;
+        }
+
+        /// <summary>
+        /// Khung thanh + dải lửa. Kênh lửa nằm trong lòng khung (chừa cuộn xoắn
+        /// bên trái). CommanderBar đo chiều dài thanh từ cha của phần tô, nên phần
+        /// tô phải nằm trong kênh. Trả về ảnh lửa để CommanderBar nhuộm màu.
+        /// </summary>
+        static Image FlameBar(RectTransform track, RectTransform fill, UISkin skin)
+        {
+            var frame = ImageOn(track);
+            Dress(frame, skin.barFrame, skin.buttonBorderScale);
+            frame.raycastTarget = false;
+
             var channel = Child(track, "Kenh");
             channel.anchorMin = Vector2.zero;
             channel.anchorMax = Vector2.one;
@@ -344,7 +586,7 @@ namespace BachDang.EditorTools.UI
             fill.anchorMax = new Vector2(0f, 1f);
             fill.pivot = new Vector2(0f, 0.5f);
             fill.anchoredPosition = Vector2.zero;
-            fill.sizeDelta = new Vector2(fill.sizeDelta.x, 0f);
+            fill.sizeDelta = new Vector2(track.sizeDelta.x - 60f, 0f);
             var fillImage = fill.GetComponent<Image>();
             if (fillImage != null) fillImage.enabled = false;
             if (fill.GetComponent<RectMask2D>() == null) fill.gameObject.AddComponent<RectMask2D>();
@@ -355,21 +597,36 @@ namespace BachDang.EditorTools.UI
             flame.anchorMax = new Vector2(0f, 1f);
             flame.pivot = new Vector2(0f, 0.5f);
             flame.anchoredPosition = Vector2.zero;
-            flame.sizeDelta = new Vector2(track.rect.width - 60f, 6f);
+            flame.sizeDelta = new Vector2(track.sizeDelta.x - 60f, 6f);
             var flameImage = ImageOn(flame);
             Dress(flameImage, skin.barFlame, 1f);
             flameImage.preserveAspect = false;
             flameImage.raycastTarget = false;
+            return flameImage;
+        }
 
-            var commander = bar.GetComponent<CommanderBar>();
-            if (commander != null)
-            {
-                SetField(commander, "prestigeImage", p => p.objectReferenceValue = flameImage);
-                SetField(commander, "normal", p => p.colorValue = Color.white);
-                SetField(commander, "boosted", p => p.colorValue = new Color(1f, 1f, 0.85f, 1f));
-                SetField(commander, "suppressed", p => p.colorValue = new Color(0.65f, 0.4f, 0.4f, 1f));
-            }
-            log.Append("quân lệnh: nút đồng thau + thanh lửa\n");
+        static TMP_Text BarLabel(RectTransform track, string name)
+        {
+            var rect = Child(track, name);
+            StretchLabel(rect, track);
+            return TextOn(rect, 18, FontStyles.Bold);
+        }
+
+        /// <summary>Chữ phủ kín lòng thanh (chừa cuộn xoắn), canh giữa, luôn vẽ trên lửa.</summary>
+        static void StretchLabel(RectTransform label, RectTransform track)
+        {
+            label.SetParent(track, false);
+            label.anchorMin = Vector2.zero;
+            label.anchorMax = Vector2.one;
+            label.pivot = new Vector2(0.5f, 0.5f);
+            label.offsetMin = new Vector2(46f, 0f);
+            label.offsetMax = new Vector2(-14f, 0f);
+            label.SetAsLastSibling();
+            var t = label.GetComponent<TMP_Text>();
+            if (t == null) return;
+            t.alignment = TextAlignmentOptions.Center;
+            t.fontSize = 18;
+            t.fontStyle = FontStyles.Bold;
         }
 
         // ---------------------------------------------------------------- chữ

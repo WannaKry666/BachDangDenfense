@@ -132,7 +132,7 @@ Shader "BachDang/Water"
             float SwellMask (float3 p)
             {
                 float dx = min(p.x, 96.0 - p.x);
-                float dz = min(p.z, 56.0 - p.z);
+                float dz = min(p.z + 10.0, 66.0 - p.z);   // vùng chơi z −10..66
                 return saturate(min(dx, dz) / max(_EdgeCalm, 0.01));
             }
 

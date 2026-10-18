@@ -22,11 +22,11 @@ namespace BachDang.Gameplay
     ///   -45  AllySelection        chọn/điều thuỷ quân   ← file này
     ///   -40  RallyPointPicker     dời cờ hiệu doanh trại
     ///   -30  BuildRing            vòng chọn công trình
-    ///     0  TowerInspector       bảng thông tin
+    ///     0  TowerInspector       vòng nút công trình
     ///
     /// Ai chạy trước thì được quyền TIÊU cú bấm; ai không tiêu thì nhường
     /// xuống dưới. Nhờ vậy bấm lên bờ trong khi đang chọn nhóm vẫn mở được
-    /// bảng thông tin tháp, thay vì sai thuyền bò lên cạn.
+    /// vòng nút của tháp, thay vì sai thuyền bò lên cạn.
     ///
     /// Chọn theo khoảng cách TRÊN MÀN HÌNH chứ không raycast vật lý: thuyền ta
     /// không có collider, và phép thử theo pixel thì đúng ở mọi góc camera mà
@@ -109,10 +109,31 @@ namespace BachDang.Gameplay
         {
             if (worldCamera == null) return null;
 
+            var units = AllyRegistry.Active;
+
+            // Trước hết: bấm trúng thân thuyền nào (hộp bao mô hình), lấy chiếc
+            // gần camera nhất. Vòng pixel bên dưới chỉ là dự phòng cho lúc zoom
+            // xa — zoom sát thì thuyền dài hơn hẳn 34 pixel quanh một điểm.
+            Ray ray = worldCamera.ScreenPointToRay(screen);
+            AlliedUnit hitBody = null;
+            float hitDistance = float.MaxValue;
+
+            for (int i = 0; i < units.Count; i++)
+            {
+                var unit = units[i];
+                if (unit == null || !unit.IsAlive || unit.Home == null) continue;
+                if (!PickVolume.Raycast(unit.transform, ray, out float along)) continue;
+                if (along >= hitDistance) continue;
+
+                hitDistance = along;
+                hitBody = unit;
+            }
+
+            if (hitBody != null) return hitBody;
+
             AlliedUnit best = null;
             float bestDistance = selectPixelRadius * selectPixelRadius;
 
-            var units = AllyRegistry.Active;
             for (int i = 0; i < units.Count; i++)
             {
                 var unit = units[i];

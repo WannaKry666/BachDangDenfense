@@ -7,7 +7,7 @@ using UnityEngine.UI;
 namespace BachDang.UI
 {
     /// <summary>
-    /// Ba nút góc trên phải: ×1, ×2, tạm dừng. Phím Space = tạm dừng / chạy tiếp.
+    /// Các nút góc trên phải: ×1, ×2, tạm dừng, "?", "Esc" (như phím Esc). Phím Space = tạm dừng / chạy tiếp.
     ///
     /// Trận dài chín phút mà bảy đợt đầu còn nhẹ — người chơi sẽ muốn tua. Trước
     /// đây chỉ có phím thử F2–F5, không ai ngoài người viết code biết.
@@ -31,13 +31,14 @@ namespace BachDang.UI
         RectTransform hintRoot;
         float hintTimer = 20f;
         RectTransform bannerRoot;
+        PauseMenu pauseMenu;
 
         static bool SomeoneElsePaused => Time.timeScale == 0f && !GameSpeed.Paused;
 
         void Start()
         {
             var root = UIBuild.Rect("Toc Do", transform);
-            UIBuild.Anchor(root, new Vector2(1f, 1f), new Vector2(1f, 1f), new Vector2(-24f, -18f), new Vector2(250f, 52f));
+            UIBuild.Anchor(root, new Vector2(1f, 1f), new Vector2(1f, 1f), new Vector2(-24f, -18f), new Vector2(314f, 52f));
 
             normalButton = Make(root, "x1", "×1", 0, out normalFill, out normalText);
             fastButton = Make(root, "x2", "×" + fastSpeed.ToString("0.#"), 1, out fastFill, out fastText);
@@ -47,6 +48,12 @@ namespace BachDang.UI
             helpText.fontStyle = FontStyles.Bold;
             helpText.color = UIBuild.Gold;
             help.onClick.AddListener(() => ControlsPanel.Toggle(transform));
+            // Nút "Esc": cùng việc với phím Esc — đóng bảng đang mở, hoặc mở / đóng menu tạm dừng.
+            var esc = Make(root, "Menu", "Esc", 4, out _, out var escText);
+            escText.fontSize = 17;
+            escText.fontStyle = FontStyles.Bold;
+            escText.color = UIBuild.Gold;
+            esc.onClick.AddListener(PressEscape);
 
             normalButton.onClick.AddListener(() => { if (!SomeoneElsePaused) GameSpeed.SetSpeed(1f); });
             fastButton.onClick.AddListener(() => { if (!SomeoneElsePaused) GameSpeed.SetSpeed(fastSpeed); });
@@ -68,14 +75,14 @@ namespace BachDang.UI
                 bannerRoot.sizeDelta = new Vector2(520f, 46f);
             }
             pausedBanner = UIBuild.Label(bannerRoot, "Chu", 20, TextAnchor.MiddleCenter);
-            pausedBanner.text = "TẠM DỪNG — vẫn xây được · Space để chạy tiếp";
+            pausedBanner.text = L.T("TẠM DỪNG — vẫn xây được · Space để chạy tiếp");
             pausedBanner.color = UIBuild.Gold;
 
             // Gợi ý một lần lúc vào trận, tự tắt sau vài giây.
             hintRoot = UIBuild.Rect("Goi Y Dieu Khien", transform);
             UIBuild.Anchor(hintRoot, new Vector2(1f, 1f), new Vector2(1f, 1f), new Vector2(-24f, -80f), new Vector2(360f, 30f));
             hint = UIBuild.Label(hintRoot, "Chu", 18, TextAnchor.MiddleRight);
-            hint.text = "Nhấn H hoặc ? để xem cách điều khiển";
+            hint.text = L.T("Nhấn H hoặc ? để xem cách điều khiển");
             hint.color = UIBuild.Parchment;
 
             GameSpeed.Changed += Refresh;
@@ -83,6 +90,14 @@ namespace BachDang.UI
         }
 
         void OnDestroy() => GameSpeed.Changed -= Refresh;
+
+        void PressEscape()
+        {
+            // Bảng điều khiển tự nghe phím Esc, không qua PauseMenu — nút phải tự đóng nó.
+            if (ControlsPanel.IsOpen) { ControlsPanel.Close(); return; }
+            if (pauseMenu == null) pauseMenu = Object.FindFirstObjectByType<PauseMenu>();
+            if (pauseMenu != null) pauseMenu.Escape();
+        }
 
         static Button Make(RectTransform root, string name, string caption, int index,
                            out Image fill, out TMP_Text label)

@@ -22,8 +22,8 @@ namespace BachDang.Gameplay
     ///
     ///  · HAI CHẾ ĐỘ SÁT THƯƠNG. Lúc triều rút thường: mỗi cọc đâm một nhát rồi
     ///    thôi. Lúc NƯỚC RÚT LỚN: xé liên tục theo giây. Không có chế độ thứ hai
-    ///    thì kỳ hạm 2500 máu cần 116 giây mới chết, trong khi cao trào chỉ dài
-    ///    45 giây — cả cú kết sẽ hụt.
+    ///    thì kỳ hạm 4000 máu cần hàng trăm giây mới chết, trong khi cao trào chỉ dài
+    ///    36 giây (8 giây rút + 28 giây cạn) — cả cú kết sẽ hụt.
     ///
     ///  · CỌC TRỒI LÊN THEO TỪNG DẢI, KHÔNG BẬT MỘT PHÁT. Ngọn cọc ở mép bờ cao
     ///    hơn ngọn cọc giữa dòng, nên khi nước hạ trong 8 giây, bãi cọc hiện dần
@@ -36,8 +36,6 @@ namespace BachDang.Gameplay
         struct Cell
         {
             public bool Present;
-            public byte Tier;      // 0 thường, 1-2 đã gia cố
-            public bool Struck;    // đã đâm trong lần nước rút này chưa
             public byte Band;      // dải trồi lên: 0 nông nhất, hiện sớm nhất
         }
 
@@ -74,11 +72,8 @@ namespace BachDang.Gameplay
         }
 
         [Header("Sát thương")]
-        [Tooltip("Sát thương một nhát đâm ở bậc 0. Loại Impact nên bỏ qua giáp.")]
+        [Tooltip("Sát thương một nhát đâm. Loại Impact nên bỏ qua giáp.")]
         [Min(1f)] public float baseDamage = 120f;
-
-        [Tooltip("Mỗi bậc gia cố cộng thêm bấy nhiêu sát thương.")]
-        [Min(0f)] public float damagePerTier = 80f;
 
         [Tooltip("Thuyền còn mắc cạn bấy nhiêu giây sau mỗi lần chạm cọc.")]
         [Min(0.05f)] public float groundingHold = 0.25f;
@@ -86,8 +81,11 @@ namespace BachDang.Gameplay
         [Header("Nước Rút Lớn")]
         [Tooltip("Lúc nước rút lớn, cọc xé liên tục thay vì đâm một nhát. " +
                  "Sát thương mỗi giây = sát thương nhát đâm × hệ số này. " +
-                 "0.35 → kỳ hạm chết trong ~20 giây, vừa một cao trào.")]
-        [Range(0.05f, 1f)] public float greatEbbDpsFactor = 0.35f;
+                 "Kỳ hạm: 120 × 0.45 × 3 (dễ tổn thương lúc tháo chạy) ≈ 160/giây; " +
+                 "~30 giây cạn hẳn → khoảng 4800 nếu bị ghim suốt, đủ đánh chìm 4000 máu. " +
+                 "Không ghim thì nó lết qua bãi (mắc cọc chậm lại) và ăn khoảng 2800–3200 — " +
+                 "tháp và thuyền ta phải bù phần còn lại.")]
+        [Range(0.05f, 1f)] public float greatEbbDpsFactor = 0.45f;
 
         [Header("Phần nhìn")]
         [Tooltip("Mesh một cây cọc. Cả bãi gộp lại thành vài mesh tĩnh.")]
@@ -603,35 +601,57 @@ namespace BachDang.Gameplay
                 var ship = ships[i];
                 if (ship == null || !ship.IsAlive) continue;
 
-                // Bộ binh đi trên bờ, cọc không với tới.
-                var cell = grid.WorldToCell(ship.transform.position);
-                if (!InBounds(cell)) continue;
-
-                int index = cell.y * width + cell.x;
-                if (!cells[index].Present) continue;
-                if (!bands[cells[index].Band].Revealed) continue;
+                int index = StakeUnder(grid, ship);
+                if (index < 0) continue;
 
                 if (greatEbb) Tear(ship, index, severity);
                 else Strike(ship, index, severity);
             }
         }
 
+        /// <summary>
+        /// Ô cọc đã trồi nằm dưới thuyền, hoặc -1. Thuyền thường dò đúng ô tâm.
+        /// Kỳ hạm dài hơn hai ô, nên dò thêm mũi và đuôi: chỉ dò tâm thì chuyện
+        /// cọc có đâm trúng nó hay không thành trò may rủi theo nhiễu Perlin,
+        /// trong khi thân nó rõ ràng đang đè lên cọc. Một khung chỉ tính một ô —
+        /// dò nhiều điểm để khỏi trượt, không phải để nhân sát thương.
+        /// </summary>
+        int StakeUnder(GridManager grid, EnemyShip ship)
+        {
+            Vector3 centre = ship.transform.position;
+            int index = RevealedStakeAt(grid, centre);
+            if (index >= 0 || ship.Flagship == null) return index;
+
+            Vector3 along = ship.transform.forward * (ship.HullHalfLength * 0.7f);
+            index = RevealedStakeAt(grid, centre + along);
+            return index >= 0 ? index : RevealedStakeAt(grid, centre - along);
+        }
+
+        int RevealedStakeAt(GridManager grid, Vector3 world)
+        {
+            // Ngoài lưới bãi cọc thì cọc không với tới.
+            var cell = grid.WorldToCell(world);
+            if (!InBounds(cell)) return -1;
+
+            int index = cell.y * width + cell.x;
+            if (!cells[index].Present || !bands[cells[index].Band].Revealed) return -1;
+            return index;
+        }
+
         bool InBounds(Vector2Int c) =>
             c.x >= 0 && c.x < width && c.y >= 0 && c.y < height;
-
-        float DamageAt(int index) =>
-            baseDamage + damagePerTier * cells[index].Tier;
 
         /// <summary>Triều rút thường: mỗi cọc đâm mỗi thuyền đúng một nhát.</summary>
         void Strike(EnemyShip ship, int index, float severity)
         {
             ship.Ground(groundingHold);
 
-            if (cells[index].Struck) return;
-            cells[index].Struck = true;
+            // Khoá theo cặp (ô, thuyền): ba thuyền qua cùng một cọc thì cả ba cùng ăn đòn.
+            long key = ((long)index << 32) | (uint)ship.GetInstanceID();
+            if (!struck.Add(key)) return;
 
             ImpactVfx.Play(ImpactKind.StakeStrike, ship.transform.position + Vector3.up * 0.2f);
-            Hit(ship, DamageAt(index) * severity);
+            Hit(ship, baseDamage * severity);
         }
 
         /// <summary>
@@ -641,7 +661,7 @@ namespace BachDang.Gameplay
         void Tear(EnemyShip ship, int index, float severity)
         {
             ship.Ground(groundingHold);
-            Hit(ship, DamageAt(index) * greatEbbDpsFactor * severity * Time.deltaTime, continuous: true);
+            Hit(ship, baseDamage * greatEbbDpsFactor * severity * Time.deltaTime, continuous: true);
 
             // Xé liên tục thì bắn nước theo nhịp, không phải mỗi khung hình —
             // mười thuyền mắc cạn cùng lúc mà khung nào cũng phun là tụt hình.
@@ -655,6 +675,9 @@ namespace BachDang.Gameplay
 
         const float tearVfxInterval = 0.35f;
         readonly System.Collections.Generic.Dictionary<int, float> tearVfxAt = new();
+
+        /// <summary>Cặp (ô, thuyền) đã đâm trong lần nước rút này. Nạp lại khi nước lên.</summary>
+        readonly System.Collections.Generic.HashSet<long> struck = new();
 
         /// <summary>
         /// Chỗ này (toạ độ thế giới) có cọc cắm dưới đáy không. Màn diễn tập
@@ -672,48 +695,11 @@ namespace BachDang.Gameplay
         void Hit(EnemyShip ship, float amount, bool continuous = false)
         {
             // Kỳ hạm lúc tháo chạy chịu sát thương gấp ba.
-            var flagship = ship.GetComponent<Flagship>();
+            var flagship = ship.Flagship;
             float vulnerability = flagship != null ? flagship.StakeVulnerability : 1f;
 
             ship.Health.TakeDamage(new DamagePacket(
                 amount * vulnerability, DamageType.Impact, this, continuous));
-        }
-
-        /// <summary>
-        /// Gia cố một vùng bãi cọc — quân lệnh "Đóng cọc cấp tốc" gọi hàm này.
-        /// Trả về số ô vừa được nâng bậc.
-        /// </summary>
-        public int Reinforce(Vector2Int centre, int radiusInCells, int maxTier = 2)
-            => VisitReinforceable(centre, radiusInCells, maxTier, raise: true);
-
-        /// <summary>
-        /// Trong vùng còn bao nhiêu ô cọc nâng bậc được. Quân lệnh hỏi trước khi
-        /// ra, để không bắt người chơi trả uy tín cho một cú gia cố vào chỗ trống.
-        /// </summary>
-        public int CountReinforceable(Vector2Int centre, int radiusInCells, int maxTier = 2)
-            => VisitReinforceable(centre, radiusInCells, maxTier, raise: false);
-
-        int VisitReinforceable(Vector2Int centre, int radiusInCells, int maxTier, bool raise)
-        {
-            if (cells == null) return 0;
-
-            int raised = 0;
-
-            for (int dy = -radiusInCells; dy <= radiusInCells; dy++)
-            for (int dx = -radiusInCells; dx <= radiusInCells; dx++)
-            {
-                var c = centre + new Vector2Int(dx, dy);
-                if (!InBounds(c)) continue;
-                if (dx * dx + dy * dy > radiusInCells * radiusInCells) continue;
-
-                int index = c.y * width + c.x;
-                if (!cells[index].Present || cells[index].Tier >= maxTier) continue;
-
-                if (raise) cells[index].Tier++;
-                raised++;
-            }
-
-            return raised;
         }
 
         void Bind(TideSystem tide)
@@ -734,10 +720,10 @@ namespace BachDang.Gameplay
         void OnPhaseChanged(TidePhase phase)
         {
             // Nước lên khỏi ngưỡng thì cả bãi cọc nạp lại cho chu kỳ sau.
-            if (phase == TidePhase.Low || cells == null) return;
+            if (phase == TidePhase.Low) return;
 
-            for (int i = 0; i < cells.Length; i++)
-                cells[i].Struck = false;
+            struck.Clear();
+            tearVfxAt.Clear();
         }
     }
 }

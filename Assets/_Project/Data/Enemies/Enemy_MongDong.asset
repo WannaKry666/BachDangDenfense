@@ -13,7 +13,7 @@ MonoBehaviour:
   m_Name: Enemy_MongDong
   m_EditorClassIdentifier: BachDang.Gameplay::BachDang.Gameplay.EnemyData
   displayName: "M\xF4ng \u0111\u1ED3ng"
-  maxHealth: 60
+  maxHealth: 54
   armor: 0
   fireResistance: 0
   speed: 4.5
@@ -22,7 +22,7 @@ MonoBehaviour:
   meleeDps: 6
   volleyDamage: 4
   volleyRate: 1
-  volleyRangeInCells: 3
-  bounty: 8
+  volleyRangeInCells: 3.5
+  bounty: 6
   flagCost: 1
   prefab: {fileID: 5371758290589951940, guid: bb762f730b26ee54192ea5e9276abad6, type: 3}

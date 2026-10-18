@@ -1,3 +1,5 @@
+using System.Collections;
+using System.Collections.Generic;
 using BachDang.Core;
 using UnityEngine;
 
@@ -57,6 +59,13 @@ namespace BachDang.Gameplay
         [Tooltip("Phóng to mũi tên. Prefab làm theo cỡ tháp (dài ~1); bay ra từ dưới buồm của " +
                  "một con thuyền dài 9 thì nhìn từ camera TD gần như không thấy.")]
         [Min(0.1f)] public float arrowScale = 1.6f;
+
+        [Tooltip("Tên lửa cho quân lệnh Hỏa công — dùng chung prefab với tháp hoả tiễn (MuiTen). " +
+                 "Bỏ trống thì lửa bén ngay tại chỗ, không có gì bay.")]
+        [SerializeField] Projectile fireArrowPrefab;
+
+        [Tooltip("Hai mũi liền nhau trong một loạt Hỏa công cách nhau bấy nhiêu giây.")]
+        [Min(0f)] public float volleyInterval = 0.08f;
 
         [Header("Áp mạn")]
         [Tooltip("Đứng yên thì tự áp mạn thuyền địch trong bấy nhiêu ô quanh chỗ canh.")]
@@ -126,6 +135,7 @@ namespace BachDang.Gameplay
         }
 
         ObjectPool<Projectile> arrows;
+        ObjectPool<Projectile> fireArrows;
         Transform arrowHolder;
         CrewMember[] archers;
         int nextArcher;
@@ -135,12 +145,70 @@ namespace BachDang.Gameplay
             post = transform.position;
             archers = GetComponentsInChildren<CrewMember>(true);
 
-            if (arrowPrefab == null) return;
+            if (arrowPrefab == null && fireArrowPrefab == null) return;
             // Kho tên đặt ở GỐC cảnh, không làm con của thuyền: tháp đứng yên nên
             // để kho làm con cũng được, còn thuyền soái đi lại — mũi tên đang bay
             // mà là con của thuyền thì trôi theo thuyền.
             arrowHolder = new GameObject("Thuyen soai — ten").transform;
-            arrows = new ObjectPool<Projectile>(arrowPrefab, arrowHolder, 4);
+            if (arrowPrefab != null) arrows = new ObjectPool<Projectile>(arrowPrefab, arrowHolder, 4);
+            if (fireArrowPrefab != null) fireArrows = new ObjectPool<Projectile>(fireArrowPrefab, arrowHolder, 8);
+        }
+
+        /// <summary>
+        /// Hỏa công: cung thủ trên boong phóng một loạt tên lửa, mỗi mũi bay vòng
+        /// cung tới một điểm rồi bén lửa trong bán kính. Lửa chỉ bén lúc tên rơi
+        /// xuống, không phải lúc bấm. Thuyền bị đánh chìm giữa loạt thì thôi bắn.
+        /// </summary>
+        public void LaunchFireVolley(IReadOnlyList<Vector3> points, float splashRadius,
+                                     float travelSeconds, in ShotPayload shot)
+        {
+            if (points == null || points.Count == 0 || !IsAlive) return;
+
+            if (fireArrows == null)
+            {
+                for (int i = 0; i < points.Count; i++) Scorch(points[i], splashRadius, shot);
+                return;
+            }
+
+            StartCoroutine(FireVolley(new List<Vector3>(points), splashRadius, travelSeconds, shot));
+        }
+
+        IEnumerator FireVolley(List<Vector3> points, float splashRadius, float travelSeconds, ShotPayload shot)
+        {
+            var wait = volleyInterval > 0f ? new WaitForSeconds(volleyInterval) : null;
+
+            for (int i = 0; i < points.Count; i++)
+            {
+                if (!IsAlive) yield break;
+
+                var arrow = fireArrows.Get(NextArrowOrigin(), Quaternion.identity);
+                arrow.transform.localScale = fireArrowPrefab.transform.localScale * arrowScale;
+                arrow.LaunchAt(points[i], splashRadius, travelSeconds, shot, fireArrows.Release);
+                GameAudio.Play(Sfx.BowShot, 0.5f);
+
+                if (wait != null) yield return wait;
+            }
+        }
+
+        /// <summary>Không có tên lửa thì bén lửa thẳng tại chỗ — như tháp không đạn.</summary>
+        static void Scorch(Vector3 point, float radius, in ShotPayload shot)
+        {
+            float radiusSqr = radius * radius;
+            var ships = EnemyRegistry.Active;
+
+            for (int i = ships.Count - 1; i >= 0; i--)
+            {
+                var ship = ships[i];
+                if (ship == null || !ship.IsAlive) continue;
+
+                Vector3 flat = ship.transform.position - point;
+                flat.y = 0f;
+                if (flat.sqrMagnitude > radiusSqr) continue;
+
+                ship.Health.TakeDamage(shot.Packet);
+                if (shot.CausesBurn)
+                    BurningStatus.Apply(ship.gameObject, shot.BurnDamagePerSecond, shot.BurnDuration, shot.Packet.Source);
+            }
         }
 
         void OnDestroy()
@@ -242,7 +310,7 @@ namespace BachDang.Gameplay
                 // Kỳ hạm trong tầm thì luôn nhắm nó trước: ghim nó trên bãi cọc lúc
                 // nước rút là việc của chính ông trong cú kết. Còn lại chặn chiếc
                 // đi xa nhất — nó gần phòng tuyến nhất.
-                float score = ship.PathProgress + (ship.TryGetComponent(out Flagship _) ? 10f : 0f);
+                float score = ship.PathProgress + (ship.Flagship != null ? 10f : 0f);
                 if (score <= bestProgress) continue;
                 bestProgress = score;
                 best = ship;

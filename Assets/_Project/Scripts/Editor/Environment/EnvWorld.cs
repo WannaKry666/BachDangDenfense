@@ -8,13 +8,14 @@ namespace BachDang.EditorTools.Environment
     /// <summary>
     /// Mô hình thế giới dùng chung cho backdrop, control map và scatter.
     ///
-    /// Lưới cao độ 1 đơn vị phủ 512×512 quanh vùng chơi. Trong vùng chơi (96×56)
+    /// Lưới cao độ 1 đơn vị phủ 512×512 quanh vùng chơi. Trong vùng chơi (96×76, z −10..66)
     /// cao độ LẤY TỪ mesh Dia Hinh (không đụng tới mesh đó); ngoài vùng chơi là
     /// địa hình thiết kế theo concept:
     ///   Tây (x &lt; 0): sông ngược lên thượng nguồn, bãi bồi 0,7 hai bên như mép
     ///                 Tây của map, rồi đồi và núi đá vôi Đại Việt.
     ///   Đông (x &gt; 96): cửa sông loe ra Vịnh Bắc Bộ, bờ cát, đảo đá vôi ngoài khơi.
-    ///   Bắc (z &gt; 56): đồi Quảng Yên.  Nam (z &lt; 0): rừng Thủy Nguyên.
+    ///   Bắc (z &gt; 66): đồi Quảng Yên.  Nam (z &lt; −10): rừng Thủy Nguyên.
+    ///   Giữa dòng: gò nêm chữ V (GoHeight) mũi nhọn giữa map, loe ra tận cửa biển, chia hai luồng.
     /// Sát mép vùng chơi, cao độ thiết kế được trộn về đúng cao độ mép mesh để
     /// mặt đất liền một mảnh.
     /// </summary>
@@ -22,7 +23,7 @@ namespace BachDang.EditorTools.Environment
     {
         public const float OriginX = -208f, OriginZ = -228f, Size = 512f;
         public const int Res = 513;                 // đỉnh mỗi cạnh, 1 đơn vị một đỉnh
-        public static readonly Rect Play = new Rect(0, 0, 96, 56);
+        public static readonly Rect Play = new Rect(0, -10, 96, 76);
         public const float LandY = 2.4f;
         public const float TerraceY = 0.7f;
         public const float RiverBedY = -2.6f;
@@ -83,8 +84,8 @@ namespace BachDang.EditorTools.Environment
             return Mathf.Lerp(TerraceY, LandY, Smooth(fp, fp + 7f, d));
         }
 
-        public static float CoastN(float x) => 50f + (x - 96f) * 0.85f + ((Fbm(x * 0.022f, 7.1f) - 0.5f) * 30f + Mathf.Sin(x * 0.041f) * 9f) * Smooth(96, 140, x);
-        public static float CoastS(float x) => 5f - (x - 96f) * 0.65f + ((Fbm(x * 0.022f, 1.9f) - 0.5f) * 30f + Mathf.Sin(x * 0.037f + 2f) * 9f) * Smooth(96, 140, x);
+        public static float CoastN(float x) => 56f + (x - 96f) * 0.85f + ((Fbm(x * 0.022f, 7.1f) - 0.5f) * 30f + Mathf.Sin(x * 0.041f) * 9f) * Smooth(96, 140, x);
+        public static float CoastS(float x) => -1f - (x - 96f) * 0.65f + ((Fbm(x * 0.022f, 1.9f) - 0.5f) * 30f + Mathf.Sin(x * 0.037f + 2f) * 9f) * Smooth(96, 140, x);
 
         /// <summary>Khoảng cách có dấu vào biển (dương = trong nước).</summary>
         public static float SeaDepthDist(float x, float z) => Mathf.Min(z - CoastS(x), CoastN(x) - z);
@@ -102,11 +103,64 @@ namespace BachDang.EditorTools.Environment
             return Mathf.Lerp(-1.6f, -6.5f, Smooth(4f, 70f, ds));
         }
 
+        // ------------------------------------------------------------------ gò
+        // Gò nêm chữ V: mũi nhọn ở x 36, loe tới ~12 ở cửa sông (x 96), giữ tới x 110
+        // rồi bo tròn về mũi x 122. Hai cạnh Bắc/Nam có nhiễu riêng (mũi đất, vũng
+        // lõm không đối diện nhau), trục hơi cong lên Bắc ở đầu Tây, dải bờ chỗ dốc
+        // chỗ thoải — để gò trông như bãi bồi tự nhiên chứ không như vẽ bằng thước.
+
+        static float GoBaseHalf(float x)
+        {
+            if (x <= 36f || x >= 122f) return 0f;
+            if (x <= 96f) return 12f * Mathf.Pow((x - 36f) / 60f, 0.75f);
+            if (x <= 110f) return 12f;
+            float t = (x - 110f) / 12f;
+            return 12f * Mathf.Sqrt(1f - t * t);
+        }
+
+        static float Wobble(float x, float seed) =>
+            (Mathf.PerlinNoise(x * 0.07f + seed, 0.37f * seed) - 0.5f) * 5f          // mũi đất / vũng, bước sóng ~14
+          + (Mathf.PerlinNoise(x * 0.23f + seed * 2.3f, 1.7f) - 0.5f) * 1.6f;       // mép răng cưa nhẹ
+
+        /// <summary>Trục gò: hơi cong lên Bắc ở đầu Tây.</summary>
+        public static float GoCentre(float x) => 27f + 1.5f * (1f - Smooth(36f, 66f, x));
+
+        /// <summary>Khoảng cách từ trục tới mép nước phía Bắc / Nam.</summary>
+        public static float GoEdgeN(float x) { float w = GoBaseHalf(x); return w <= 0f ? 0f : Mathf.Max(0f, w + Smooth(36f, 52f, x) * Wobble(x, 3.1f)); }
+        public static float GoEdgeS(float x) { float w = GoBaseHalf(x); return w <= 0f ? 0f : Mathf.Max(0f, w + Smooth(36f, 52f, x) * Wobble(x, 8.7f)); }
+
+        /// <summary>Nửa bề rộng lớn nhất của gò (để chừa luồng tàu).</summary>
+        public static float GoHalfWidth(float x) => Mathf.Max(GoEdgeN(x), GoEdgeS(x));
+
+        /// <summary>
+        /// Cao độ gò; −∞ khi ngoài chân gò. Từ mép nước ra: dốc ngầm 1,5–4 đơn vị,
+        /// vào trong: bãi lau 0,5–3, bờ dốc 1,5 rồi tới đỉnh 1,6 — độ rộng mỗi dải
+        /// đổi theo vị trí và theo bên.
+        /// </summary>
+        public static float GoHeight(float x, float z)
+        {
+            if (GoBaseHalf(x) <= 0f) return float.NegativeInfinity;
+            float c = GoCentre(x);
+            float side = Smooth(-1f, 1f, z - c);                 // 0 = bên Nam, 1 = bên Bắc, trộn mềm qua trục
+            float edge = Mathf.Lerp(GoEdgeS(x), GoEdgeN(x), side);
+            float sd = side > 0.5f ? 5.3f : 1.9f;
+            float slope = Mathf.Lerp(1.5f, 4f, Mathf.PerlinNoise(x * 0.11f + sd, 4.1f));
+            float reed = Mathf.Lerp(0.5f, 3f, Mathf.PerlinNoise(x * 0.09f - sd, 7.7f));
+            float e = edge - Mathf.Abs(z - c);                     // khoảng cách vào trong từ mép nước
+            if (e < -slope) return float.NegativeInfinity;
+            if (e < 0f) return Mathf.Lerp(RiverBedY, 0.35f, Smooth(-slope, 0f, e));
+            if (e < reed) return Mathf.Lerp(0.35f, 0.75f, e / reed);
+            if (e < reed + 1.5f) return Mathf.Lerp(0.75f, 1.6f, Smooth(reed, reed + 1.5f, e));
+            float noise = (Mathf.PerlinNoise(x * 0.18f + 11.3f, z * 0.18f - 4.7f) - 0.5f) * 0.24f;
+            return 1.6f + noise * Smooth(reed + 1.5f, reed + 3f, e);
+        }
+
         float BaseHeight(float x, float z)
         {
             float h = LandY;
             if (x < 20f) h = Mathf.Min(h, Mathf.Lerp(LandY, RiverProfile(x, z), Smooth(20f, 0f, x)));
             if (x > 80f) h = Mathf.Min(h, Mathf.Lerp(LandY, SeaProfile(Mathf.Max(x, 96f), z), Smooth(80f, 96f, x)));
+            if (x > 80f) h = Mathf.Max(h, GoHeight(x, z));   // đầu gò nhô ra cửa biển
             return h;
         }
 
@@ -186,7 +240,7 @@ namespace BachDang.EditorTools.Environment
                         h = Mathf.Max(h, kMask * Karst(p.x, p.y, 26f, 0.55f, 16f, 46f, 9f, 15f, 11));
                         h = Mathf.Max(h, 0.4f);
                     }
-                    else if (p.x > 150f && SeaDepthDist(p.x, p.y) > 22f && Mathf.Abs(p.y - 28f) > (p.x - 110f) * 0.45f)
+                    else if (p.x > 150f && SeaDepthDist(p.x, p.y) > 22f && Mathf.Abs(p.y - 28f) > (p.x - 110f) * 0.65f)
                     {
                         float isl = Karst(p.x, p.y, 34f, 0.22f, 6f, 13f, 8f, 13f, 29);
                         if (isl > 0) h = Mathf.Max(h, h + isl + 6f);

@@ -43,16 +43,13 @@ namespace BachDang.Gameplay
             Health best = null;
             float bestDistance = float.MaxValue;
 
-            var towers = TowerRegistry.Active;
-            for (int i = 0; i < towers.Count; i++)
+            var structures = Structure.Active;
+            for (int i = 0; i < structures.Count; i++)
             {
-                var tower = towers[i];
-                if (tower == null) continue;
-
-                var structure = tower.GetComponent<Structure>();
+                var structure = structures[i];
                 if (structure == null || !structure.IsAlive) continue;
 
-                float d = (tower.transform.position - transform.position).sqrMagnitude;
+                float d = (structure.transform.position - transform.position).sqrMagnitude;
                 if (d > rangeSqr || d >= bestDistance) continue;
 
                 bestDistance = d;

@@ -2,7 +2,7 @@ using UnityEngine;
 
 namespace BachDang.Gameplay
 {
-    /// <summary>Thông số một loại thuyền hoặc bộ binh Nam Hán.</summary>
+    /// <summary>Thông số một loại thuyền Nam Hán.</summary>
     [CreateAssetMenu(menuName = "Bach Dang/Enemy", fileName = "Enemy")]
     public sealed class EnemyData : ScriptableObject
     {

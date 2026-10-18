@@ -277,7 +277,7 @@ namespace BachDang.EditorTools.Environment
                 float x = 150f + (float)rng.NextDouble() * 150f;
                 float z = -200f + (float)rng.NextDouble() * 460f;
                 if (EnvWorld.SeaDepthDist(x, z) < 14f) continue;
-                if (Mathf.Abs(z - 28f) < (x - 110f) * 0.45f) continue;   // chừa luồng biển cho hạm đội tiến vào cửa sông
+                if (Mathf.Abs(z - 28f) < (x - 110f) * 0.65f) continue;   // chừa luồng biển cho hạm đội tiến vào cửa sông
                 if (spots.Any(s => (new Vector2(s.x, s.z) - new Vector2(x, z)).magnitude < 16f)) continue;
                 spots.Add(new Vector3(x, world.Sample(world.H, x, z), z));
             }

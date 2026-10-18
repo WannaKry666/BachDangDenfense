@@ -13,7 +13,7 @@ MonoBehaviour:
   m_Name: Enemy_KyHam
   m_EditorClassIdentifier: BachDang.Gameplay::BachDang.Gameplay.EnemyData
   displayName: "K\u1EF3 h\u1EA1m Ho\u1EB1ng Th\xE1o"
-  maxHealth: 2500
+  maxHealth: 4000
   armor: 40
   fireResistance: 0.3
   speed: 1.2
@@ -22,7 +22,7 @@ MonoBehaviour:
   meleeDps: 60
   volleyDamage: 18
   volleyRate: 0.6
-  volleyRangeInCells: 5
+  volleyRangeInCells: 6
   bounty: 300
   flagCost: 20
   prefab: {fileID: 6674341708770066782, guid: 0315cb0f16993ba4992dfb0009ade914, type: 3}

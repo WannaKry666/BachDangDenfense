@@ -29,6 +29,10 @@ namespace BachDang.UI
         [SerializeField] TMP_Text titleText;
         [SerializeField] TMP_Text summaryText;
         [SerializeField] Button restartButton;
+        [SerializeField] string menuScene = "MainMenu";
+
+        [Tooltip("Khoảng cách từ giữa bảng tới tâm mỗi nút khi hai nút đứng cạnh nhau.")]
+        [SerializeField] float buttonOffset = 140f;
 
         [Header("Màu tiêu đề")]
         [SerializeField] Color winColor = new(0.55f, 0.78f, 0.45f);
@@ -43,9 +47,35 @@ namespace BachDang.UI
         void Start()
         {
             if (panel != null) panel.gameObject.SetActive(false);
-            if (restartButton != null) restartButton.onClick.AddListener(Restart);
+            if (restartButton != null)
+            {
+                restartButton.onClick.AddListener(Restart);
+                AddMenuButton();
+                UIBuild.ClickSound(restartButton);
+            }
 
             Subscribe();
+        }
+
+        /// <summary>
+        /// Nút "Về menu chính" nhân bản từ nút Chơi lại, cùng kiểu với nó, đứng
+        /// cạnh nhau: Chơi lại bên trái, Về menu bên phải.
+        /// </summary>
+        void AddMenuButton()
+        {
+            var menu = Instantiate(restartButton, restartButton.transform.parent);
+            menu.name = "Nut Ve Menu";
+            menu.onClick = new Button.ButtonClickedEvent();
+            menu.onClick.AddListener(ToMenu);
+            UIBuild.ClickSound(menu);
+
+            var label = menu.GetComponentInChildren<TMP_Text>(true);
+            if (label != null) label.text = L.T("Về menu chính");
+
+            var restartRect = (RectTransform)restartButton.transform;
+            var menuRect = (RectTransform)menu.transform;
+            menuRect.anchoredPosition = restartRect.anchoredPosition + new Vector2(buttonOffset, 0f);
+            restartRect.anchoredPosition -= new Vector2(buttonOffset, 0f);
         }
 
         void OnDestroy()
@@ -88,7 +118,7 @@ namespace BachDang.UI
 
             if (titleText != null)
             {
-                titleText.text = won ? "HẠM ĐỘI NAM HÁN TAN TRÊN BÃI CỌC" : LoseTitle();
+                titleText.text = won ? L.T("HẠM ĐỘI NAM HÁN TAN TRÊN BÃI CỌC") : LoseTitle();
                 titleText.color = won ? winColor : loseColor;
             }
 
@@ -113,8 +143,8 @@ namespace BachDang.UI
             bool afterEbb = tide != null && (tide.IsGreatEbb || tide.NormalizedLevel < 0.2f);
 
             return afterEbb
-                ? "HOẰNG THÁO THOÁT KHỎI BÃI CỌC"
-                : "PHÒNG TUYẾN VỠ TRƯỚC KHI NƯỚC KỊP RÚT";
+                ? L.T("HOẰNG THÁO THOÁT KHỎI BÃI CỌC")
+                : L.T("PHÒNG TUYẾN VỠ TRƯỚC KHI NƯỚC KỊP RÚT");
         }
 
         /// <summary>
@@ -145,15 +175,18 @@ namespace BachDang.UI
             int wave = waves != null ? Mathf.Max(waves.CurrentWaveIndex + 1, 0) : 0;
             int total = waves != null ? waves.WaveCount : 0;
 
+            // Chữ "sao" chứ không dùng ký tự ★: font Be Vietnam Pro không có
+            // glyph đó và TMP chưa có font dự phòng — sẽ hiện ô vuông.
+            int stars = ScoreStore.StarsFor(won, flags, economy != null ? economy.StartingFlags : ScoreStore.StartingFlags);
             string line = won
-                ? "Giữ được " + flags + " lá cờ qua trọn " + total + " đợt."
-                : "Vỡ ở đợt " + wave + "/" + total + ".";
+                ? L.F("Giữ được {0} lá cờ qua trọn {1} đợt — {2}/3 sao.", flags, total, stars)
+                : L.F("Vỡ ở đợt {0}/{1}.", wave, total);
 
-            string best = ScoreStore.HasWon
-                ? "Kỷ lục: thắng với " + ScoreStore.BestFlags + " lá cờ"
-                : "Chưa thắng lần nào · đợt xa nhất " + ScoreStore.FurthestWave;
+            string best = L.F("Độ khó {0} · {1}", DifficultySettings.Label(DifficultySettings.Current), ScoreStore.HasWon
+                ? L.F("Kỷ lục: thắng với {0} lá cờ ({1}/3 sao)", ScoreStore.BestFlags, ScoreStore.BestStars)
+                : L.F("Chưa thắng lần nào · đợt xa nhất {0}", ScoreStore.FurthestWave));
 
-            return line + "\nQuân lương còn lại: " + supplies + "\n" + best;
+            return line + "\n" + L.F("Quân lương còn lại: {0}", supplies) + "\n" + best;
         }
 
         void Restart()
@@ -161,6 +194,12 @@ namespace BachDang.UI
             // Trả tốc độ TRƯỚC khi nạp cảnh: timeScale sống qua chuyển cảnh.
             Core.GameSpeed.Reset();
             SceneManager.LoadScene(SceneManager.GetActiveScene().buildIndex);
+        }
+
+        void ToMenu()
+        {
+            Core.GameSpeed.Reset();
+            SceneManager.LoadScene(menuScene);
         }
     }
 }

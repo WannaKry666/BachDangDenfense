@@ -16,21 +16,19 @@ MonoBehaviour:
   teaches: "Giap 30 \u2014 cung thu vo dung, can hoa tien."
   buildTime: 10
   phaseSeconds: 46
-  supplyGrant: 160
+  supplyGrant: 135
   waitForTide: 0
   requiredPhase: 1
   maxTideWait: 45
   groups:
   - enemy: {fileID: 11400000, guid: 041be67fae8e63743b29ff7443bf8092, type: 2}
-    count: 8
-    spacing: 1.8
+    count: 16
+    spacing: 1
     startDelay: 0
-    usesBankRoute: 0
     routeIndex: -1
   - enemy: {fileID: 11400000, guid: c57180b45bf5f794d8708c5249e05629, type: 2}
-    count: 3
-    spacing: 4
+    count: 7
+    spacing: 2
     startDelay: 14
-    usesBankRoute: 0
     routeIndex: -1
   isBossWave: 0

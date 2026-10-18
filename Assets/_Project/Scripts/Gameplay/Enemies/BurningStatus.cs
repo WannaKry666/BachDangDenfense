@@ -25,7 +25,12 @@ namespace BachDang.Gameplay
             if (target == null || dps <= 0f || duration <= 0f) return;
 
             var status = target.GetComponent<BurningStatus>();
-            if (status == null) status = target.AddComponent<BurningStatus>();
+            if (status == null)
+            {
+                status = target.AddComponent<BurningStatus>();
+                // Báo cho lửa trên thân thuyền, để ShipVfx khỏi GetComponent mỗi khung hình.
+                if (target.TryGetComponent(out ShipVfx vfx)) vfx.Bind(status);
+            }
 
             status.damagePerSecond = Mathf.Max(status.damagePerSecond, dps);
             status.remaining = Mathf.Max(status.remaining, duration);

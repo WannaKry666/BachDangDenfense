@@ -14,7 +14,7 @@ namespace BachDang.Gameplay
     /// Chạy SAU CommanderSelection (execution order -40 so với -50) nhưng TRƯỚC
     /// TowerInspector: nếu người chơi đang điều Ngô Quyền thì cú bấm thuộc về
     /// ông, còn nếu đang điều doanh trại thì nó không được rơi xuống thành
-    /// "mở bảng thông tin".
+    /// "mở vòng nút công trình".
     /// </summary>
     [DefaultExecutionOrder(-40)]
     public sealed class RallyPointPicker : MonoBehaviour
@@ -71,7 +71,7 @@ namespace BachDang.Gameplay
             if (selected == null) return;
 
             // Bấm ra ngoài: đặt điểm tập kết. Không đặt được thì KHÔNG tiêu cú
-            // bấm — để nó rơi xuống cho bảng thông tin, đúng như khi ra lệnh
+            // bấm — để nó rơi xuống cho vòng nút công trình, đúng như khi ra lệnh
             // cho Ngô Quyền đi vào ô không đi được.
             if (selected.TrySetRally(point)) PointerArbiter.ConsumeLeftClick();
         }

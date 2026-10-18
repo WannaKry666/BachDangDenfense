@@ -37,8 +37,8 @@ namespace BachDang.EditorTools.Environment
         const string CrowdAsset = EnvPaths.Data + "/EnvCrowd_BachDang.asset";
         const string HillScatterAsset = EnvPaths.Data + "/EnvScatter_Nui.asset";
 
-        /// <summary>Lòng thung lũng phẳng: tâm camera lia x −19…115, z −19…75, nới cho trại / làng.</summary>
-        public static Rect Valley = Rect.MinMaxRect(-45f, -44f, 124f, 92f);
+        /// <summary>Lòng thung lũng phẳng: tâm camera lia x −19…115, z −29…85, nới cho trại / làng.</summary>
+        public static Rect Valley = Rect.MinMaxRect(-45f, -54f, 124f, 102f);
 
         static float X0 => EnvWorld.OriginX;
         static float Z0 => EnvWorld.OriginZ;

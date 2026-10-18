@@ -23,11 +23,14 @@ namespace BachDang.Gameplay
         const string MasterKey = "BachDang.Volume.Master";
         const string MusicKey = "BachDang.Volume.Music";
         const string SfxKey = "BachDang.Volume.Sfx";
+        const string AmbientKey = "BachDang.Volume.Ambient";
 
         static GameAudio instance;
 
         GameAudioBank bank;
         AudioSource music;
+        AudioSource ambient;
+        bool inMatch;
         AudioSource[] voices;
         int nextVoice;
         readonly float[] lastPlayed = new float[System.Enum.GetValues(typeof(Sfx)).Length];
@@ -61,6 +64,12 @@ namespace BachDang.Gameplay
             set { PlayerPrefs.SetFloat(SfxKey, Mathf.Clamp01(value)); ApplyVolumes(); }
         }
 
+        public static float AmbientVolume
+        {
+            get => PlayerPrefs.GetFloat(AmbientKey, 1f);
+            set { PlayerPrefs.SetFloat(AmbientKey, Mathf.Clamp01(value)); ApplyVolumes(); }
+        }
+
         static void ApplyVolumes() => AudioListener.volume = MasterVolume;
 
         [RuntimeInitializeOnLoadMethod(RuntimeInitializeLoadType.AfterSceneLoad)]
@@ -81,6 +90,12 @@ namespace BachDang.Gameplay
             music.loop = true;
             music.playOnAwake = false;
             music.spatialBlend = 0f;
+
+            ambient = gameObject.AddComponent<AudioSource>();
+            ambient.loop = true;
+            ambient.playOnAwake = false;
+            ambient.spatialBlend = 0f;
+            ambient.volume = 0f;
 
             voices = new AudioSource[VoiceCount];
             for (int i = 0; i < VoiceCount; i++)
@@ -141,6 +156,13 @@ namespace BachDang.Gameplay
             float blend = 1f - Mathf.Exp(-2.5f * Time.unscaledDeltaTime);
             music.volume = Mathf.Lerp(music.volume, target, blend);
             music.pitch = Mathf.Lerp(music.pitch, musicPitchTarget, blend);
+
+            if (ambient != null)
+            {
+                float ambientTarget = inMatch ? bank.ambientVolume * AmbientVolume : 0f;
+                ambient.volume = Mathf.Lerp(ambient.volume, ambientTarget, blend);
+                if (!inMatch && ambient.isPlaying && ambient.volume < 0.01f) ambient.Stop();
+            }
         }
 
         // ---- nối vào trận đấu ----
@@ -152,11 +174,22 @@ namespace BachDang.Gameplay
 
             musicTarget = 1f;
             musicPitchTarget = 1f;
-            StartMusic(bank != null ? bank.musicHold : null);
 
             boundDirector = MatchDirector.Instance != null
                 ? MatchDirector.Instance
                 : Object.FindFirstObjectByType<MatchDirector>();
+
+            // Không có MatchDirector là đang ở menu: nhạc menu (nếu có), không âm nền.
+            inMatch = boundDirector != null;
+            AudioClip opening = bank == null ? null
+                : !inMatch && bank.musicMenu != null ? bank.musicMenu
+                : bank.musicHold;
+            StartMusic(opening);
+            if (inMatch && bank != null && bank.ambientRiver != null && ambient != null)
+            {
+                ambient.clip = bank.ambientRiver;
+                if (!ambient.isPlaying) ambient.Play();
+            }
             if (boundDirector != null)
             {
                 boundDirector.StateChanged += OnStateChanged;
@@ -222,6 +255,10 @@ namespace BachDang.Gameplay
         {
             switch (state)
             {
+                case MatchState.BossPhase:
+                    if (bank != null && bank.musicBoss != null) StartMusic(bank.musicBoss);
+                    break;
+
                 case MatchState.GreatEbb:
                     PlayInternal(Sfx.GreatEbb, 1f);
                     if (bank != null && bank.musicEbb != null) StartMusic(bank.musicEbb);

@@ -138,6 +138,8 @@ namespace BachDang.Gameplay
             return riverRoutes[Mathf.Clamp(index, 0, riverRoutes.Length - 1)];
         }
 
+        public int RiverRouteCount => riverRoutes != null ? riverRoutes.Length : 0;
+
         public int WaveCount => waves != null ? waves.Length : 0;
         public int CurrentWaveIndex { get; private set; } = -1;
         public WaveData CurrentWave =>
@@ -194,7 +196,7 @@ namespace BachDang.Gameplay
         }
 
         /// <summary>
-        /// Dừng lịch ngay — Nước Rút Lớn đã tới sớm (quân lệnh Quyết chiến).
+        /// Dừng lịch ngay — Nước Rút Lớn đã tới sớm (phím thử T).
         /// Không bắn AllWavesFinished: MatchDirector là bên gọi hàm này và đã
         /// tự chuyển trận sang GreatEbb, bắn thêm lần nữa là gọi nước rút hai lần.
         /// </summary>
@@ -295,12 +297,13 @@ namespace BachDang.Gameplay
         {
             if (group.startDelay > 0f) yield return new WaitForSeconds(group.startDelay);
 
+            var gap = new WaitForSeconds(group.spacing * DifficultySettings.SpawnSpacing);   // một lần cho cả nhóm, không cấp phát mỗi thuyền
             for (int i = 0; i < group.count; i++)
             {
                 // Mỗi thuyền chọn lạch riêng, nên hạm đội tản ra khi vào cửa sông.
                 var route = PickRiverRoute(group.routeIndex);
                 Spawn(group.enemy, route, SeaRouteFor(route), ApproachLead);
-                if (i < group.count - 1) yield return new WaitForSeconds(group.spacing);
+                if (i < group.count - 1) yield return gap;
             }
 
             onDone?.Invoke();
@@ -312,6 +315,9 @@ namespace BachDang.Gameplay
         public EnemyShip Spawn(EnemyData data, SplineContainer route, SplineContainer seaRoute, float approachSeconds)
         {
             if (data == null || data.prefab == null || route == null) return null;
+
+            // Nước Rút Lớn: hạm đội đang tháo chạy, không thả thêm thuyền vào sông.
+            if (TideSystem.Instance != null && TideSystem.Instance.IsGreatEbb) return null;
 
             var go = Instantiate(data.prefab);
             go.name = data.displayName;

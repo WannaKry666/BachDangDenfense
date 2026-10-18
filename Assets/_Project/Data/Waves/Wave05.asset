@@ -16,21 +16,19 @@ MonoBehaviour:
   teaches: "Khong the phong ca bon \u2014 phai chon bo."
   buildTime: 8
   phaseSeconds: 52
-  supplyGrant: 180
+  supplyGrant: 155
   waitForTide: 0
   requiredPhase: 0
   maxTideWait: 45
   groups:
   - enemy: {fileID: 11400000, guid: a8991773c5529ad4b87f2938a4812e0c, type: 2}
-    count: 10
-    spacing: 1.2
+    count: 20
+    spacing: 0.7
     startDelay: 0
-    usesBankRoute: 0
     routeIndex: 0
   - enemy: {fileID: 11400000, guid: c57180b45bf5f794d8708c5249e05629, type: 2}
-    count: 6
-    spacing: 3
+    count: 12
+    spacing: 2.4
     startDelay: 8
-    usesBankRoute: 0
-    routeIndex: 3
+    routeIndex: -1
   isBossWave: 0

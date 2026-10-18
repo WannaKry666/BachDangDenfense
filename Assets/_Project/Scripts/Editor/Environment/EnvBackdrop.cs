@@ -92,7 +92,7 @@ namespace BachDang.EditorTools.Environment
         /// từng lạch sông, tiếp tuyến khớp với lạch (điểm phụ 10 đơn vị trước cửa
         /// sông nằm trên phương lạch) để thuyền vào sông không bẻ lái. Ngoài khơi bốn
         /// đường xoè rộng gấp đôi rồi khép dần vào cửa sông — hạm đội dồn vào cửa.
-        /// Đi giữa luồng biển chừa sẵn không có đảo đá (EnvWorld: |z − 28| &lt; (x − 110)·0,45).
+        /// Đi giữa luồng biển chừa sẵn không có đảo đá (EnvWorld: |z − 28| &lt; (x − 110)·0,65).
         /// Gán vào WaveRunner.seaRoutes. Hạm đội nền dời ra hai bên luồng, ở mép mù.
         /// </summary>
         public static string BuildSeaLanes()
@@ -124,8 +124,8 @@ namespace BachDang.EditorTools.Environment
                 spline.Clear();
                 var knots = new[]
                 {
-                    new Vector3(SeaSpawnX, 0f, 28f + spread * 2.2f),
-                    new Vector3(165f, 0f, 28f + spread * 1.6f),
+                    new Vector3(SeaSpawnX, 0f, 28f + spread * 1.3f),   // cửa sông rộng: luồng biển loe ít lại cho khỏi đâm đảo đá
+                    new Vector3(165f, 0f, 28f + spread * 1.0f),
                     p0 - t0 * 10f,
                     p0,
                 };

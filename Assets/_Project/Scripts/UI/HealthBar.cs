@@ -32,6 +32,7 @@ namespace BachDang.UI
 
         Camera view;
         MaterialPropertyBlock block;
+        static readonly int BaseColorId = Shader.PropertyToID("_BaseColor");
         float fullWidth;
         float topY;
 
@@ -82,7 +83,7 @@ namespace BachDang.UI
 
             if (fillRenderer == null) return;
             fillRenderer.GetPropertyBlock(block);
-            block.SetColor("_BaseColor", ratio > 0.6f ? healthy : ratio > 0.3f ? hurt : critical);
+            block.SetColor(BaseColorId, ratio > 0.6f ? healthy : ratio > 0.3f ? hurt : critical);
             fillRenderer.SetPropertyBlock(block);
         }
 

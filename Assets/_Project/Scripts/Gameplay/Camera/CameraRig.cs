@@ -102,8 +102,8 @@ namespace BachDang.Gameplay
 
         // Mặc định ôm trọn bản đồ 48×28 ô cỡ 2 đơn vị, thụt vào 4 cho camera
         // khỏi trôi ra ngoài rìa. Rig trong cảnh có giá trị riêng và nó thắng.
-        [SerializeField] Vector2 boundsMin = new(4f, 4f);
-        [SerializeField] Vector2 boundsMax = new(92f, 52f);
+        [SerializeField] Vector2 boundsMin = new(4f, -6f);
+        [SerializeField] Vector2 boundsMax = new(92f, 62f);
 
         Camera cam;
 

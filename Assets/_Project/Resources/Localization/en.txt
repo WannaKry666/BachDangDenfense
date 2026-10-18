@@ -1,0 +1,218 @@
+# Bảng dịch tiếng Anh. Mỗi dòng: câu tiếng Việt <TAB> câu tiếng Anh. Xuống dòng viết \n.
+# Câu tiếng Việt phải khớp đúng chuỗi truyền vào L.T / L.F trong code (xem Core/Loc.cs).
+Cung thủ	Archers
+Hoả tiễn	Fire Arrows
+Máy bắn đá	Catapult
+Doanh trại thuỷ quân	Marine Barracks
+Nỏ liên châu	Repeating Crossbow
+Mông đồng	Mông Đồng Raider
+Thuyền chiến	War Junk
+Thuyền bọc đá	Stone-Clad Junk
+Lâu thuyền	Tower Ship
+Kỳ hạm Hoằng Tháo	Hoằng Tháo's Flagship
+Hỏa công	Fire Attack
+Trống thúc quân	War Drums
+Cung cứng	Stiff Bows
+Đá nặng	Heavy Stones
+Dầu lửa	Fire Oil
+Đòn bẩy dài	Long Lever
+Giáp mạn	Hull Armor
+Tên lửa kép	Twin Fire Arrows
+Thêm thuyền	Extra Boat
+Đợt 1 — Dò đường	Wave 1 — Scouting
+Đợt 2 — Thăm dò	Wave 2 — Probing
+Đợt 3 — Dồn dập	Wave 3 — Onslaught
+Đợt 4 — Giáp sắt	Wave 4 — Ironclad
+Đợt 5 — Bốn lạch	Wave 5 — Four Channels
+Đợt 6 — Lâu thuyền	Wave 6 — Tower Ships
+Đợt 7 — Nghẹt thở	Wave 7 — Breathless
+Đợt 8 — KỲ HẠM HOẰNG THÁO	Wave 8 — HOẰNG THÁO'S FLAGSHIP
+Nổ diện rộng. Đạn bay tới chỗ đoán trước rồi nổ — trị thuyền lớn chậm, thường trượt thuyền nhỏ nhanh. Chỉ đặt được trên gò cao.	Area blast. Shots land where the target is predicted to be — great against big slow ships, often misses small fast ones. High ground only.
+Rẻ, đánh đơn mục tiêu, gần như vô dụng trước giáp. Bậc 2 hoá thành Nỏ liên châu: xuyên giáp hoàn toàn, câu trả lời cho Lâu thuyền.	Cheap, single target, nearly useless against armor. Tier 2 becomes the Repeating Crossbow: fully armor-piercing, the answer to Tower Ships.
+Sát thương theo thời gian. Khắc thuyền gỗ, vô hiệu trước thuyền bọc da.	Damage over time. Counters wooden ships, useless against hide-covered ones.
+Thả ba thuyền nhỏ ra cặp mạn thuyền địch. Không giết — chỉ giữ chúng đứng im. Thuyền bị chặn là thuyền vẫn còn trong sông lúc nước rút.	Sends three small boats to grapple enemy ships. They don't kill — they hold them in place. A blocked ship is a ship still in the river when the tide ebbs.
+Thuyền soái phóng loạt tên lửa xuống vùng 4 ô, thắp biển lửa cháy 6 giây trên mặt sông. Thuyền địch trúng tên hoặc đi vào vùng lửa bốc cháy 15 sát thương/giây trong 6 giây. Thuyền bọc da gần như không cháy.	The command ship looses a volley of fire arrows over 4 tiles, setting the river ablaze for 6 seconds. Enemy ships hit or sailing into the fire burn for 15 damage/s for 6 seconds. Hide-covered ships barely burn.
+Trong 8 ô quanh thuyền soái: tháp +40% nhịp bắn; thuyền ta hồi đầy máu và không bị đánh chìm trong 8 giây.	Within 8 tiles of the command ship: towers +40% fire rate; our boats heal fully and cannot be sunk for 8 seconds.
+Bán	Sell
+Bắt đầu	Start
+Bước 1	Step 1
+Chơi lại	Play again
+CỌC BẠCH ĐẰNG	BẠCH ĐẰNG STAKES
+ĐANG DÀN TRẬN…	FORMING THE BATTLE LINE…
+Esc để đóng	Esc to close
+LÁ CỜ  0	FLAGS  0
+NĂM 938  ·  NGÔ QUYỀN PHÁ QUÂN NAM HÁN	938 AD  ·  NGÔ QUYỀN CRUSHES THE SOUTHERN HAN
+NGÔ QUYỀN	NGÔ QUYỀN
+NHẤN PHÍM BẤT KỲ	PRESS ANY KEY
+QUÂN LƯƠNG  0	SUPPLIES  0
+TẠM DỪNG	PAUSED
+Thoát	Quit
+Thuỷ triều quyết định thắng bại, không phải hoả lực.\nCọc chỉ giết khi nước rút — nhử chúng vào rồi đợi.	The tide decides the battle, not firepower.\nStakes only kill at low tide — lure them in, then wait.
+Tiếp tục	Resume
+Về menu chính	Main menu
+XÂY: 0s	BUILD: 0s
+Dễ	Easy
+Khó	Hard
+Thường	Normal
+Toàn màn hình	Fullscreen
+Cửa sổ	Windowed
+Không viền	Borderless
+Thấp	Low
+Cao	High
+Độ khó: {0}	Difficulty: {0}
+Kỷ lục: thắng với {0}/{1} lá cờ · {2}/3 sao	Best: won with {0}/{1} flags · {2}/3 stars
+Đợt xa nhất: {0}/{1} — chưa thắng lần nào	Furthest wave: {0}/{1} — no wins yet
+Chưa chơi lần nào	Not played yet
+Năm 938, Ngô Quyền đánh tan thuỷ quân Nam Hán trên sông Bạch Đằng, chấm dứt hơn một nghìn năm Bắc thuộc.	In 938, Ngô Quyền crushed the Southern Han fleet on the Bạch Đằng River, ending over a thousand years of Chinese rule.
+Quân ta đóng cọc gỗ đầu bịt sắt xuống lòng sông. Triều lên, nước che kín cọc; triều rút, cọc trồi lên như một bức tường.	Our troops drove iron-tipped wooden stakes into the riverbed. At high tide the water hid them; at low tide they rose like a wall.
+Ngô Quyền cho thuyền nhẹ ra khiêu chiến lúc triều lên, giả thua để nhử hạm đội của Hoằng Tháo vào sâu bãi cọc.	At high tide, Ngô Quyền sent light boats to provoke the enemy, feigning defeat to lure Hoằng Tháo's fleet deep into the stakes.
+Hoằng Tháo — con vua Nam Hán — tử trận trên sông Bạch Đằng. Năm sau, Ngô Quyền xưng vương, đóng đô ở Cổ Loa.	Hoằng Tháo, son of the Southern Han emperor, died on the Bạch Đằng. The next year, Ngô Quyền proclaimed himself king, ruling from Cổ Loa.
+Giết sớm là sai: thuyền chìm ở thượng lưu hoặc bị cọc đâm được thưởng nhiều quân lương hơn.	Killing early is a mistake: ships sunk upstream or impaled on stakes give more supplies.
+Kỳ hạm chỉ ăn 15% sát thương khi tiến vào. Nó thua lúc RÚT — khi nước rút, cọc trồi lên.	The flagship takes only 15% damage on the way in. It falls on the RETREAT — when the tide ebbs and the stakes rise.
+Doanh trại thả thuyền nhỏ ra chặn địch — thuyền bị chặn là thuyền còn nằm trong sông lúc nước rút.	Barracks launch small boats to block the enemy — a blocked ship is a ship still in the river when the tide ebbs.
+Nhấn Space để tạm dừng mà vẫn xây được. Nhấn G để gọi đợt sớm và nhận thêm quân lương.	Press Space to pause and keep building. Press G to call a wave early for bonus supplies.
+Cài đặt	Settings
+CÀI ĐẶT	SETTINGS
+Âm lượng tổng	Master volume
+Nhạc	Music
+Hiệu ứng	Sound effects
+Lia camera khi chạm mép màn hình	Edge-of-screen camera pan
+Đảo trục ngẩng / cúi camera	Invert camera pitch
+Đồ hoạ nhẹ (máy yếu)	Light graphics (low-end PCs)
+Độ phân giải	Resolution
+Hiển thị	Display
+Chất lượng	Quality
+Xong	Done
+BẬT	ON
+TẮT	OFF
+Xoá kỷ lục	Clear records
+Bấm lần nữa để xoá	Click again to clear
+Đã xoá kỷ lục	Records cleared
+Điều khiển	Controls
+ĐIỀU KHIỂN	CONTROLS
+Đóng  (Esc)	Close  (Esc)
+CAMERA	CAMERA
+W A S D / phím mũi tên	W A S D / arrow keys
+Lia camera — giữ Shift để lia nhanh	Pan camera — hold Shift to pan faster
+Q / E	Q / E
+Xoay trái / phải	Rotate left / right
+Lăn chuột · R / F	Mouse wheel · R / F
+Thu phóng (về phía con trỏ)	Zoom (toward cursor)
+Giữ chuột giữa / kéo chuột phải	Hold middle mouse / drag right mouse
+Xoay, ngẩng / cúi camera	Rotate, tilt camera up / down
+Rê chuột ra mép màn hình	Move mouse to screen edge
+Lia theo mép (tắt được trong Cài đặt)	Edge pan (can be disabled in Settings)
+Home	Home
+Về góc nhìn ban đầu	Reset to starting view
+XÂY DỰNG	BUILDING
+Thanh xây góc dưới phải	Build bar (bottom right)
+Chọn loại công trình — ô đặt được sẽ sáng lên	Pick a structure — valid spots light up
+Chuột trái lên ô sáng	Left-click a lit spot
+Dựng công trình	Build structure
+Chuột phải / Esc	Right-click / Esc
+Thôi cầm công trình	Cancel placement
+Bấm vào công trình	Click a structure
+Xem chỉ số, nâng cấp, bán	View stats, upgrade, sell
+Bấm doanh trại, rồi bấm mặt nước	Click barracks, then click water
+Dời điểm tập kết thuỷ quân	Move marines' rally point
+CHỈ HUY	COMMAND
+Bấm Ngô Quyền, rồi bấm chỗ đến	Click Ngô Quyền, then click a destination
+Điều Ngô Quyền — tháp gần ông bắn nhanh hơn	Move Ngô Quyền — nearby towers fire faster
+Bấm thuyền quân ta, rồi bấm chỗ đến	Click an allied boat, then click a destination
+Điều cả nhóm thuyền của một doanh trại	Move a barracks' whole boat group
+Bỏ chọn	Deselect
+1 – 2	1 – 2
+Ra quân lệnh (có hồi chiêu, trong tầm soái kỳ)	Issue orders (cooldown, within command flag range)
+TRẬN ĐÁNH	BATTLE
+G	G
+Ra quân / gọi đợt sớm (thưởng quân lương)	Launch / call wave early (bonus supplies)
+Space	Space
+Tạm dừng — vẫn xây và ra lệnh được	Pause — you can still build and give orders
+×1 / ×2	×1 / ×2
+Tốc độ trận (góc trên phải)	Game speed (top right)
+Esc	Esc
+Menu tạm dừng	Pause menu
+H	H
+Mở / đóng bảng này	Open / close this panel
+Giới thiệu	Credits
+GIỚI THIỆU	CREDITS
+TRÒ CHƠI	GAME
+Cọc Bạch Đằng	Bạch Đằng Stakes
+Trận Bạch Đằng năm 938 — Ngô Quyền đại phá thuỷ quân Nam Hán	The Battle of Bạch Đằng, 938 — Ngô Quyền routs the Southern Han fleet
+Thiết kế & lập trình	Design & programming
+Khoancd	Khoancd
+Động cơ	Engine
+Unity 6 · Universal Render Pipeline	Unity 6 · Universal Render Pipeline
+ÂM THANH	AUDIO
+Hiệu ứng âm thanh	Sound effects
+Kenney (kenney.nl) — Impact Sounds, Interface Sounds, RPG Audio · CC0	Kenney (kenney.nl) — Impact Sounds, Interface Sounds, RPG Audio · CC0
+Nhạc hiệu	Jingles
+Kenney (kenney.nl) — Music Jingles · CC0	Kenney (kenney.nl) — Music Jingles · CC0
+HÌNH ẢNH	VISUALS
+Mô hình 3D	3D models
+Tạo bằng Meshy AI (meshy.ai)	Made with Meshy AI (meshy.ai)
+Chất liệu bề mặt	Textures
+ambientCG (ambientcg.com) · CC0	ambientCG (ambientcg.com) · CC0
+Bầu trời	Sky
+Poly Haven (polyhaven.com) — Kloppenheim 06 · CC0	Poly Haven (polyhaven.com) — Kloppenheim 06 · CC0
+PHÔNG CHỮ	FONTS
+Be Vietnam Pro	Be Vietnam Pro
+The Be Vietnam Pro Project Authors · SIL Open Font License 1.1	The Be Vietnam Pro Project Authors · SIL Open Font License 1.1
+Kỷ lục: thắng với {0} lá cờ	Best: won with {0} flags
+Chưa thắng lần nào · đợt xa nhất {0}	No wins yet · furthest wave {0}
+HẠM ĐỘI NAM HÁN TAN TRÊN BÃI CỌC	THE SOUTHERN HAN FLEET BREAKS ON THE STAKES
+HOẰNG THÁO THOÁT KHỎI BÃI CỌC	HOẰNG THÁO ESCAPES THE STAKES
+PHÒNG TUYẾN VỠ TRƯỚC KHI NƯỚC KỊP RÚT	THE LINE BROKE BEFORE THE TIDE COULD EBB
+Giữ được {0} lá cờ qua trọn {1} đợt — {2}/3 sao.	Held {0} flags through all {1} waves — {2}/3 stars.
+Vỡ ở đợt {0}/{1}.	Broken at wave {0}/{1}.
+Độ khó {0} · {1}	Difficulty {0} · {1}
+Kỷ lục: thắng với {0} lá cờ ({1}/3 sao)	Best: won with {0} flags ({1}/3 stars)
+Quân lương còn lại: {0}	Supplies left: {0}
+TẠM DỪNG — vẫn xây được · Space để chạy tiếp	PAUSED — you can still build · Space to resume
+Nhấn H hoặc ? để xem cách điều khiển	Press H or ? to see the controls
+Bước 1 — Dựng một căn cứ	Step 1 — Build a tower
+Chọn một loại căn cứ ở THANH XÂY góc dưới bên phải. Những ô đặt được sẽ sáng lên trên bờ và trên cồn; bấm một ô để dựng.	Pick a tower type from the BUILD BAR at the bottom right. Valid spots light up on the banks and islets; click one to build.
+Bước 2 — Dựng thêm một căn cứ nữa	Step 2 — Build another tower
+Một căn cứ không giữ nổi cả dòng sông. Ô nào khoá được nhiều luồng nhất thì đáng tiền nhất. Dựng xong là hạm đội kéo tới — hoặc bấm RA QUÂN khi đã sẵn sàng.	One tower can't hold a whole river. The spot that covers the most channels is worth the most. Once built, the fleet arrives — or press LAUNCH when you're ready.
+Bước 3 — Nhìn xuống lòng sông	Step 3 — Look at the riverbed
+Bãi cọc đã cắm sẵn dưới đáy, và nó đang ngủ. Đợi thuyền giặc đầu tiên vào bãi — nước sắp rút thử một lần.	The stakes are already planted on the bottom, lying dormant. Wait for the first enemy ship to enter — the tide is about to ebb once as a test.
+Bãi cọc đã cắm sẵn dưới đáy, và nó đang ngủ. Việc của bạn không phải là giết sạch — mà là SỐNG tới lúc nước rút, khi bãi cọc thức dậy.	The stakes are already planted on the bottom, lying dormant. Your job isn't to kill everything — it's to SURVIVE until the ebb, when the stakes wake.
+Xong. Căn cứ sẽ tự bắn mọi thứ đi ngang qua.	Done. Towers fire at anything that passes by.
+Xong. Giữ cho chúng đừng vượt qua phòng tuyến.	Done. Keep them from getting past your line.
+Nước rút — cọc trồi lên xé thuyền! Tới NƯỚC RÚT LỚN, cả bãi cọc sẽ như vậy. Việc của bạn là SỐNG tới lúc đó.	The tide ebbs — stakes rise and tear ships apart! At the GREAT EBB, every stake will do this. Your job is to SURVIVE until then.
+Đó chính là kế của Ngô Quyền: nhử chúng vào, cầm chân chúng, rồi để nước rút kết liễu.	That was Ngô Quyền's plan: lure them in, hold them there, and let the ebb finish them.
+Không còn ô trống nào dựng được {0}.	No free spot left to build {0}.
+Thả vào một ô sáng để dựng {0}  ·  thả chỗ khác để huỷ	Drop on a lit spot to build {0}  ·  drop elsewhere to cancel
+Bấm hoặc kéo vào một ô sáng để dựng {0}  ·  chuột phải hoặc Esc để huỷ	Click or drag onto a lit spot to build {0}  ·  right-click or Esc to cancel
+còn {0} chỗ	{0} spots left
+hết chỗ	no spots
+Tối đa	Max
+CHÌM — RA LẠI {0}s	SUNK — BACK IN {0}s
+ĐỢT {0}/{1}	WAVE {0}/{1}
+XÂY: chờ lệnh ra quân	BUILD: awaiting launch order
+XÂY: {0}s	BUILD: {0}s
+QUÂN LƯƠNG  {0}	SUPPLIES  {0}
+LÁ CỜ  {0}	FLAGS  {0}
+RA\nQUÂN\n[G]	LAUNCH\nWAVE\n[G]
+RA QUÂN  [G]	LAUNCH  [G]
+Hạm đội chờ lệnh. Dựng căn cứ trước, sẵn sàng thì ra quân.	The fleet awaits your order. Build your defenses first, then launch when ready.
+GỌI\nSỚM\n+{0}	CALL\nEARLY\n+{0}
+GỌI\nSỚM\n[G]	CALL\nEARLY\n[G]
+GỌI ĐỢT SỚM  +{0}  [G]	CALL WAVE EARLY  +{0}  [G]
+GỌI ĐỢT SỚM  [G]	CALL WAVE EARLY  [G]
+Bỏ qua thời gian xây, nhận thêm quân lương.	Skip the build time and earn extra supplies.
+NƯỚC RÚT — CỌC ĐANG XÉ	EBB — STAKES TEARING
+DIỄN TẬP — NƯỚC RÚT NGẮN	DRILL — SHORT EBB
+CHỜ LỆNH RA QUÂN	AWAITING LAUNCH ORDER
+NƯỚC RÚT SAU	GREAT EBB IN
+giữ vững	held firm
+cọc ×{0}	stakes ×{0}
+thượng lưu ×{0}	upstream ×{0}
+đã bào	worn down
+Thuyền soái bị đánh chìm — ra lại sau {0:F0}s	Command ship sunk — back in {0:F0}s
+Còn hồi {0:F0}s	Cooldown {0:F0}s
+Chỉ vào trong bản đồ	Target inside the map
+Quá xa soái kỳ	Too far from the commander
+Chưa dùng được	Not ready yet
+Âm nền	Ambience
+Ngôn ngữ	Language

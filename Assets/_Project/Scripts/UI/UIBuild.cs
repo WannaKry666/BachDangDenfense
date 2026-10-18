@@ -1,3 +1,4 @@
+using BachDang.Gameplay;
 using TMPro;
 using UnityEngine;
 using UnityEngine.UI;
@@ -112,7 +113,7 @@ namespace BachDang.UI
                 c.pressedColor = new Color(0.7f, 0.66f, 0.6f, 1f);
                 c.fadeDuration = 0.08f;
                 skinned.colors = c;
-                return skinned;
+                return ClickSound(skinned);
             }
 
             var inner = Rect("Nen", rect);
@@ -136,6 +137,16 @@ namespace BachDang.UI
             colors.pressedColor = new Color(0.65f, 0.6f, 0.55f, 1f);
             colors.fadeDuration = 0.08f;
             button.colors = colors;
+            return ClickSound(button);
+        }
+
+        /// <summary>
+        /// Gắn tiếng click vào nút. Nút nào bị thay hẳn onClick (nhân bản rồi
+        /// gán ButtonClickedEvent mới) thì phải gọi lại sau khi thay.
+        /// </summary>
+        public static Button ClickSound(Button button)
+        {
+            if (button != null) button.onClick.AddListener(() => GameAudio.Play(Sfx.UiClick));
             return button;
         }
     }

@@ -126,7 +126,7 @@ namespace BachDang.Gameplay
         /// <summary>
         /// Ra lệnh đi tới một điểm. Bên gọi tự lo việc kiểm ô có đi được không —
         /// CommanderSelection làm việc đó trước khi gọi, để cú bấm vào ô không
-        /// đi được còn rơi xuống cho bảng thông tin tháp nhận.
+        /// đi được còn rơi xuống cho vòng nút của tháp nhận.
         /// </summary>
         public void MoveTo(Vector3 worldPoint)
         {

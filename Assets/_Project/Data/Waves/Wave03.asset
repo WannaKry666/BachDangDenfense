@@ -13,19 +13,18 @@ MonoBehaviour:
   m_Name: Wave03
   m_EditorClassIdentifier: BachDang.Gameplay::BachDang.Gameplay.WaveData
   label: "\u0110\u1EE3t 3 \u2014 D\u1ED3n d\u1EADp"
-  teaches: "S\xE1u chi\u1EBFc thuy\u1EC1n chi\u1EBFn m\u1ED9t l\u01B0\u1EE3t, kh\xF4ng
+  teaches: "Ch\xEDn chi\u1EBFc thuy\u1EC1n chi\u1EBFn m\u1ED9t l\u01B0\u1EE3t, kh\xF4ng
     c\xF2n khe th\u1EDF."
   buildTime: 10
   phaseSeconds: 42
-  supplyGrant: 145
+  supplyGrant: 125
   waitForTide: 0
   requiredPhase: 0
   maxTideWait: 45
   groups:
   - enemy: {fileID: 11400000, guid: 041be67fae8e63743b29ff7443bf8092, type: 2}
-    count: 6
-    spacing: 2.2
+    count: 9
+    spacing: 1.6
     startDelay: 0
-    usesBankRoute: 0
     routeIndex: -1
   isBossWave: 0

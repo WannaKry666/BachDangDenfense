@@ -21,16 +21,16 @@ MonoBehaviour:
   damage: 5
   damageType: 1
   fireRate: 0.6
-  rangeInCells: 10
+  rangeInCells: 12
   splashRadiusInCells: 0
   ballistic: 0
   projectileSpeed: 22
-  burnDamagePerSecond: 12
+  burnDamagePerSecond: 15
   burnDuration: 4
   upgrades:
   - label: "D\u1EA7u l\u1EEDa"
-    cost: 90
-    damageBonus: 3
+    cost: 75
+    damageBonus: 8
     fireRateBonus: 0
     rangeBonus: 0
     becomes: 
@@ -40,9 +40,9 @@ MonoBehaviour:
     extraUnits: 0
     unitHealthBonus: 0
   - label: "T\xEAn l\u1EEDa k\xE9p"
-    cost: 162
+    cost: 130
     damageBonus: 0
-    fireRateBonus: 0.3
+    fireRateBonus: 0.4
     rangeBonus: 0
     becomes: 
     changeDamageType: 0

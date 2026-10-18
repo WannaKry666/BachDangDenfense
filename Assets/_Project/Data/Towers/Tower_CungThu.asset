@@ -23,7 +23,7 @@ MonoBehaviour:
   damage: 8
   damageType: 0
   fireRate: 1.2
-  rangeInCells: 7
+  rangeInCells: 8.5
   splashRadiusInCells: 0
   ballistic: 0
   projectileSpeed: 22
@@ -32,7 +32,7 @@ MonoBehaviour:
   upgrades:
   - label: "Cung c\u1EE9ng"
     cost: 50
-    damageBonus: 5
+    damageBonus: 7
     fireRateBonus: 0
     rangeBonus: 0
     becomes: 
@@ -50,28 +50,6 @@ MonoBehaviour:
     changeDamageType: 1
     damageType: 2
     model: {fileID: 105651264933532273, guid: 2d7a278c47a48884cb1f9091c19a72ff, type: 3}
-    extraUnits: 0
-    unitHealthBonus: 0
-  - label: "D\xE2y g\xE2n"
-    cost: 140
-    damageBonus: 20
-    fireRateBonus: 0
-    rangeBonus: 0
-    becomes: 
-    changeDamageType: 0
-    damageType: 2
-    model: {fileID: 0}
-    extraUnits: 0
-    unitHealthBonus: 0
-  - label: "B\xE0n xoay"
-    cost: 252
-    damageBonus: 0
-    fireRateBonus: 0.2
-    rangeBonus: 0.5
-    becomes: 
-    changeDamageType: 0
-    damageType: 2
-    model: {fileID: 0}
     extraUnits: 0
     unitHealthBonus: 0
   prefab: {fileID: 5584941562504585394, guid: 140c8ab0af9da0d41bb0451185ba5dca, type: 3}

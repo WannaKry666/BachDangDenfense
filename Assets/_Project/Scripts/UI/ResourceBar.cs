@@ -1,3 +1,4 @@
+using BachDang.Core;
 using BachDang.Gameplay;
 using TMPro;
 using UnityEngine;
@@ -35,6 +36,7 @@ namespace BachDang.UI
         EconomySystem economy;
         WaveRunner waves;
         int startingFlags;
+        int shownWave = -1, shownWaveCount = -1, shownBuild = -1;   // dựng chuỗi chỉ khi số đổi
 
         void Start()
         {
@@ -65,7 +67,12 @@ namespace BachDang.UI
             if (waveText != null)
             {
                 int shown = Mathf.Max(waves.CurrentWaveIndex + 1, 0);
-                waveText.text = (numbersOnly ? "" : "ĐỢT ") + shown + "/" + waves.WaveCount;
+                if (shown != shownWave || waves.WaveCount != shownWaveCount)
+                {
+                    shownWave = shown;
+                    shownWaveCount = waves.WaveCount;
+                    waveText.text = numbersOnly ? shown + "/" + waves.WaveCount : L.F("ĐỢT {0}/{1}", shown, waves.WaveCount);
+                }
             }
 
             if (buildText == null) return;
@@ -75,26 +82,32 @@ namespace BachDang.UI
                 // Đồng hồ đứng yên — nói rõ là game đang CHỜ, không phải bị treo.
                 // Có đồng hồ nước rút (bộ da mới) thì nó đã ghi "CHỜ LỆNH RA QUÂN".
                 buildText.enabled = !numbersOnly;
-                buildText.text = "XÂY: chờ lệnh ra quân";
+                buildText.text = L.T("XÂY: chờ lệnh ra quân");
+                shownBuild = -1;
                 return;
             }
 
             float remaining = waves.BuildTimeRemaining;
             bool building = remaining > 0.05f;
             buildText.enabled = building;
-            if (building) buildText.text = "XÂY: " + Mathf.CeilToInt(remaining) + "s";
+            int secs = Mathf.CeilToInt(remaining);
+            if (building && secs != shownBuild)
+            {
+                shownBuild = secs;
+                buildText.text = L.F("XÂY: {0}s", secs);
+            }
         }
 
         void OnSupplies(int value)
         {
-            if (suppliesText != null) suppliesText.text = numbersOnly ? value.ToString() : "QUÂN LƯƠNG  " + value;
+            if (suppliesText != null) suppliesText.text = numbersOnly ? value.ToString() : L.F("QUÂN LƯƠNG  {0}", value);
         }
 
         void OnFlags(int value)
         {
             if (flagsText == null) return;
 
-            flagsText.text = numbersOnly ? value.ToString() : "LÁ CỜ  " + value;
+            flagsText.text = numbersOnly ? value.ToString() : L.F("LÁ CỜ  {0}", value);
             flagsText.color = value <= startingFlags * dangerRatio ? dangerColor : normalColor;
         }
     }

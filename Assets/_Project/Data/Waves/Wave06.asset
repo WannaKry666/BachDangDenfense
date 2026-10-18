@@ -13,24 +13,22 @@ MonoBehaviour:
   m_Name: Wave06
   m_EditorClassIdentifier: BachDang.Gameplay::BachDang.Gameplay.WaveData
   label: "\u0110\u1EE3t 6 \u2014 L\xE2u thuy\u1EC1n"
-  teaches: "500 mau \u2014 lan dau chap nhan cho lot."
+  teaches: "400 mau \u2014 lan dau chap nhan cho lot."
   buildTime: 8
   phaseSeconds: 56
-  supplyGrant: 200
+  supplyGrant: 170
   waitForTide: 0
   requiredPhase: 2
   maxTideWait: 45
   groups:
   - enemy: {fileID: 11400000, guid: 464962327d54c774896caaa44fbd9674, type: 2}
-    count: 3
-    spacing: 8
+    count: 7
+    spacing: 4
     startDelay: 0
-    usesBankRoute: 0
     routeIndex: -1
   - enemy: {fileID: 11400000, guid: 041be67fae8e63743b29ff7443bf8092, type: 2}
-    count: 8
-    spacing: 2
+    count: 16
+    spacing: 1.05
     startDelay: 6
-    usesBankRoute: 0
     routeIndex: -1
   isBossWave: 0

@@ -22,9 +22,8 @@ MonoBehaviour:
   maxTideWait: 45
   groups:
   - enemy: {fileID: 11400000, guid: a8991773c5529ad4b87f2938a4812e0c, type: 2}
-    count: 6
-    spacing: 2.2
+    count: 9
+    spacing: 1.6
     startDelay: 0
-    usesBankRoute: 0
     routeIndex: -1
   isBossWave: 0

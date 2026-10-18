@@ -14,7 +14,7 @@ namespace BachDang.Gameplay
     ///  2. Shop đang cầm một loại công trình → cú bấm thuộc về việc đặt
     ///  3. Bấm trúng Ngô Quyền → chọn ông (đang chọn rồi thì bỏ chọn)
     ///  4. Đang chọn ông, bấm lên ô đi được VÀ CÒN TRỐNG → ra lệnh đi tới
-    ///  5. Còn lại → nhả cho TowerInspector mở bảng thông tin
+    ///  5. Còn lại → nhả cho TowerInspector mở vòng nút công trình
     ///
     /// Điều kiện "còn trống" ở bước 4 là cố ý: bấm lên một cái tháp đang đứng
     /// trên bờ thì người chơi muốn xem cái tháp đó, không phải sai ông đi tới
@@ -45,6 +45,10 @@ namespace BachDang.Gameplay
                  "đứng lệch 0.9 đơn vị khỏi chân cột cờ, nên ngắm vào gốc là bấm hụt. " +
                  "Bỏ trống thì dùng chính gốc.")]
         [SerializeField] Transform pickTarget;
+
+        [Tooltip("Gốc của mô hình thuyền để bấm trúng theo hộp bao. Bỏ trống thì " +
+                 "dùng chính Ngô Quyền (CommanderMotor).")]
+        [SerializeField] Transform pickVolumeRoot;
 
         [Tooltip("Vật đánh dấu hiện lên khi ông đang được chọn. Có thể bỏ trống.")]
         [SerializeField] GameObject selectionMarker;
@@ -121,6 +125,15 @@ namespace BachDang.Gameplay
             // Thuyền đã chìm, ông đang rút về soái kỳ: không còn gì để bấm.
             if (commander.TryGetComponent(out CommanderCombat combat) && combat.IsDown) return false;
 
+            // Bấm vào bất cứ chỗ nào trên thân thuyền — đuôi, mũi, cột buồm.
+            // Zoom sát thì thuyền dài cả trăm pixel, một vòng 36 pixel quanh
+            // người ông không phủ nổi. Vòng pixel bên dưới vẫn giữ cho lúc zoom
+            // xa, khi cả con thuyền chỉ còn vài pixel.
+            Transform body = pickVolumeRoot != null ? pickVolumeRoot : commander.transform;
+            Transform marker = selectionMarker != null ? selectionMarker.transform : null;
+            if (PickVolume.Raycast(body, worldCamera.ScreenPointToRay(screen), out _, ignore: marker))
+                return true;
+
             Transform anchor = pickTarget != null ? pickTarget : commander.transform;
             Vector3 world = anchor.position + Vector3.up * pickHeight;
             Vector3 projected = worldCamera.WorldToScreenPoint(world);
@@ -130,6 +143,18 @@ namespace BachDang.Gameplay
 
             return ((Vector2)projected - screen).sqrMagnitude
                    <= selectPixelRadius * selectPixelRadius;
+        }
+
+        /// <summary>
+        /// Bấm chân dung trên HUD: y như bấm vào thuyền ông — chọn, hoặc bỏ chọn
+        /// nếu đang chọn. Thuyền đã chìm thì không có gì để chọn.
+        /// </summary>
+        public void Toggle()
+        {
+            if (IsSelected) { Deselect(); return; }
+            if (commander == null) return;
+            if (commander.TryGetComponent(out CommanderCombat combat) && combat.IsDown) return;
+            Select();
         }
 
         public void Select()

@@ -16,9 +16,9 @@ MonoBehaviour:
   description: "Trong 8 \xF4 quanh thuy\u1EC1n so\xE1i: th\xE1p +40% nh\u1ECBp b\u1EAFn;
     thuy\u1EC1n ta h\u1ED3i \u0111\u1EA7y m\xE1u v\xE0 kh\xF4ng b\u1ECB \u0111\xE1nh
     ch\xECm trong 8 gi\xE2y."
+  icon: {fileID: 21300000, guid: dd62fda75aea9c7458a397d56eab3508, type: 3}
   cooldown: 30
-  prestigeCost: 25
   targeting: 0
-  radiusInCells: 8
+  radiusInCells: 9.5
   fireRateBonus: 0.4
   duration: 8

@@ -66,7 +66,7 @@ namespace BachDang.Gameplay
             }
             Instance = this;
 
-            Supplies = startingSupplies;
+            Supplies = Mathf.RoundToInt(startingSupplies * Core.DifficultySettings.StartingSupplies);
             Flags = startingFlags;
         }
 
@@ -74,6 +74,15 @@ namespace BachDang.Gameplay
         {
             SuppliesChanged?.Invoke(Supplies);
             FlagsChanged?.Invoke(Flags);
+
+            // Tìm một lần ở đây — tìm trong Update thì scene không có WaveRunner
+            // sẽ quét cả scene mỗi khung hình.
+            waves = UnityEngine.Object.FindFirstObjectByType<WaveRunner>();
+            if (holdBonusAnchor == null)
+            {
+                var flag = GameObject.Find("SoaiKy");
+                if (flag != null) holdBonusAnchor = flag.transform;
+            }
         }
 
         void OnDestroy()
@@ -87,7 +96,6 @@ namespace BachDang.Gameplay
 
             // Đợt 1 còn chờ ra quân thì chưa có gì để cầm cự — không thì đứng
             // im ở màn chờ cũng cày được quân lương.
-            if (waves == null) waves = UnityEngine.Object.FindFirstObjectByType<WaveRunner>();
             if (waves != null && waves.WaitingForPlayer) return;
 
             holdTimer += Time.deltaTime;
@@ -100,13 +108,8 @@ namespace BachDang.Gameplay
             // Cho thưởng cầm cự một con số bay lên như mọi khoản thu khác.
             // Không có nó, người chơi thấy quân lương tự tăng mà không biết vì
             // sao — và bài học "cầm cự cũng được thưởng" mất luôn.
-            if (holdBonusAnchor == null)
-            {
-                var flag = GameObject.Find("SoaiKy");
-                if (flag != null) holdBonusAnchor = flag.transform;
-            }
             if (holdBonusAnchor != null)
-                RewardGranted?.Invoke(holdBonusAnchor.position + Vector3.up * 2f, holdBonusAmount, "giữ vững");
+                RewardGranted?.Invoke(holdBonusAnchor.position + Vector3.up * 2f, holdBonusAmount, Core.L.T("giữ vững"));
         }
 
         public bool CanAfford(int cost) => Supplies >= cost;
@@ -131,24 +134,21 @@ namespace BachDang.Gameplay
         {
             if (ship == null || ship.Data == null) return;
 
-            float reward = ship.Data.bounty;
+            float reward = ship.Data.bounty * Core.DifficultySettings.Bounty;
             string note = string.Empty;
 
             if (killer is StakeField)
             {
                 reward *= stakeMultiplier;
-                note = "cọc ×" + stakeMultiplier.ToString("0.#");
-
-                // Chơi đúng cơ chế triều được thưởng hai lần: tiền, và uy tín hồi nhanh.
-                PrestigeSystem.Instance?.GrantStakeBoost();
+                note = Core.L.F("cọc ×{0}", stakeMultiplier.ToString("0.#"));
             }
 
             if (ship.PathProgress >= upstreamThreshold)
             {
                 reward *= upstreamMultiplier;
                 note = string.IsNullOrEmpty(note)
-                    ? "thượng lưu ×" + upstreamMultiplier.ToString("0.#")
-                    : note + " · thượng lưu ×" + upstreamMultiplier.ToString("0.#");
+                    ? Core.L.F("thượng lưu ×{0}", upstreamMultiplier.ToString("0.#"))
+                    : note + " · " + Core.L.F("thượng lưu ×{0}", upstreamMultiplier.ToString("0.#"));
             }
 
             int granted = Mathf.RoundToInt(reward);
@@ -177,12 +177,12 @@ namespace BachDang.Gameplay
             if (ship == null || ship.Data == null || ship.Health == null) return;
 
             float dealt = 1f - ship.Health.Normalized;
-            int consolation = Mathf.RoundToInt(ship.Data.bounty * dealt);
+            int consolation = Mathf.RoundToInt(ship.Data.bounty * Core.DifficultySettings.Bounty * dealt);
             if (consolation <= 0) return;
 
             Supplies += consolation;
             SuppliesChanged?.Invoke(Supplies);
-            RewardGranted?.Invoke(ship.transform.position, consolation, "đã bào");
+            RewardGranted?.Invoke(ship.transform.position, consolation, Core.L.T("đã bào"));
         }
     }
 }

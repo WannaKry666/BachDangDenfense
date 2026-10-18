@@ -16,7 +16,7 @@ MonoBehaviour:
   teaches: Song sot 90 giay. Chi vay thoi.
   buildTime: 10
   phaseSeconds: 80
-  supplyGrant: 260
+  supplyGrant: 220
   waitForTide: 0
   requiredPhase: 0
   maxTideWait: 45
@@ -25,18 +25,15 @@ MonoBehaviour:
     count: 1
     spacing: 1
     startDelay: 0
-    usesBankRoute: 0
     routeIndex: 1
   - enemy: {fileID: 11400000, guid: 464962327d54c774896caaa44fbd9674, type: 2}
-    count: 4
-    spacing: 8
+    count: 8
+    spacing: 4.1
     startDelay: 6
-    usesBankRoute: 0
     routeIndex: -1
   - enemy: {fileID: 11400000, guid: c57180b45bf5f794d8708c5249e05629, type: 2}
-    count: 6
-    spacing: 4
+    count: 12
+    spacing: 2.1
     startDelay: 18
-    usesBankRoute: 0
     routeIndex: -1
   isBossWave: 1

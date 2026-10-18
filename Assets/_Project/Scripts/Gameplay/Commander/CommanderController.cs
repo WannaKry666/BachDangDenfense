@@ -11,7 +11,7 @@ namespace BachDang.Gameplay
     /// quanh ông bắn nhanh hơn (CommanderAura).
     ///
     /// Bản trước ông đi bộ trên bờ và bị TRẤN ÁP khi địch áp sát: khoá quân lệnh,
-    /// mất sạch uy tín. Lên thuyền rồi thì ông ở giữa dòng địch suốt, luật ấy
+    /// mất sạch tài nguyên quân lệnh. Lên thuyền rồi thì ông ở giữa dòng địch suốt, luật ấy
     /// thành phạt liên tục — nên đã bỏ, thay bằng máu: bị đánh chìm thì rút về
     /// soái kỳ một lúc. Xem docs/PLAN-NgoQuyen-ThuyenSoai.md.
     ///

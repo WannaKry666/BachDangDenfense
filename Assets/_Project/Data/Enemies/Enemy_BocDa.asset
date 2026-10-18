@@ -13,7 +13,7 @@ MonoBehaviour:
   m_Name: Enemy_BocDa
   m_EditorClassIdentifier: BachDang.Gameplay::BachDang.Gameplay.EnemyData
   displayName: "Thuy\u1EC1n b\u1ECDc \u0111\xE1"
-  maxHealth: 260
+  maxHealth: 235
   armor: 30
   fireResistance: 0.8
   speed: 2.2
@@ -22,7 +22,7 @@ MonoBehaviour:
   meleeDps: 12
   volleyDamage: 8
   volleyRate: 0.6
-  volleyRangeInCells: 3
-  bounty: 22
+  volleyRangeInCells: 3.5
+  bounty: 18
   flagCost: 2
   prefab: {fileID: 9146197073481179523, guid: 3f03d640a0f750c4dab1ded7dc85809f, type: 3}

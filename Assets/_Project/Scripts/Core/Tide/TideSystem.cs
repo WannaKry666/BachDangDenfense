@@ -47,7 +47,7 @@ namespace BachDang.Core
 
         // ĐÃ GỠ: SecondsUntilStakeChange — giải ngược công thức cos để biết còn
         // bao lâu nữa cọc bật/tắt. Nó chỉ có nghĩa khi triều còn cắt qua ngưỡng
-        // cọc mỗi chu kỳ. Nay triều dập dềnh giữa idleFloor (0.55) và 1, không
+        // cọc mỗi chu kỳ. Nay triều dập dềnh giữa idleFloor (0.65) và 1, không
         // bao giờ chạm ngưỡng 0.40, nên hàm ấy vĩnh viễn đếm tới một mốc không
         // bao giờ đến. Đồng hồ người chơi cần bây giờ là
         // MatchDirector.SecondsUntilGreatEbb.
@@ -215,15 +215,6 @@ namespace BachDang.Core
             LevelChanged?.Invoke(NormalizedLevel);
         }
 
-        /// <summary>
-        /// Kéo Nước Rút Lớn tới sớm — quân lệnh "Quyết chiến Bạch Đằng" dùng hàm này.
-        /// Không có tác dụng nếu nước đã rút rồi.
-        /// </summary>
-        public void HastenGreatEbb()
-        {
-            if (!IsGreatEbb) TriggerGreatEbb();
-        }
-
         TidePhase EvaluatePhase(float delta)
         {
             if (NormalizedLevel < profile.stakeThreshold) return TidePhase.Low;
@@ -234,8 +225,8 @@ namespace BachDang.Core
         // ĐÃ GỠ: ForceLowTide() và HoldLow() — nhảy tới điểm nước kiệt của chu kỳ
         // rồi giữ ở đó. Cả hai vô hại về mặt biên dịch nhưng ÂM THẦM SAI từ khi
         // triều không còn chạm ngưỡng cọc: ForceLowTide đưa nước về idleFloor
-        // (0.55), vẫn trên ngưỡng 0.40, nên cọc không thức và hàm trông như
-        // không làm gì. Thứ thay thế chúng là TriggerGreatEbb() / HastenGreatEbb().
+        // (0.65), vẫn trên ngưỡng 0.40, nên cọc không thức và hàm trông như
+        // không làm gì. Thứ thay thế chúng là TriggerGreatEbb().
 
         public void SetRunning(bool value) => running = value;
     }

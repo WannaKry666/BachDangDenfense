@@ -25,8 +25,8 @@ namespace BachDang.EditorTools.Environment
     /// </summary>
     public static class EnvSkyboxBaker
     {
-        /// <summary>Vùng giữ lại (XZ): vùng chơi 96×56 + viền ~90 quanh vùng lia camera.</summary>
-        public static Rect Keep = Rect.MinMaxRect(-70f, -60f, 170f, 120f);
+        /// <summary>Vùng giữ lại (XZ): vùng chơi 96×76 + viền ~90 quanh vùng lia camera.</summary>
+        public static Rect Keep = Rect.MinMaxRect(-70f, -70f, 170f, 130f);
         const int FarLayer = 30;
         const string Dir = EnvPaths.Root + "/Sky";
         static readonly Vector3 BakePoint = new(48f, 40f, 28f);

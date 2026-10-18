@@ -54,6 +54,16 @@ namespace BachDang.UI
         {
             if (panel == null || stepText == null) { enabled = false; return; }
 
+            // Đã học xong ở ván trước thì thôi — người chơi quay lại để đánh,
+            // không phải để đọc lại ba bước. Xoá kỷ lục trong Cài đặt sẽ bật lại.
+            if (Core.ScoreStore.TutorialDone)
+            {
+                finished = true;
+                panel.gameObject.SetActive(false);
+                enabled = false;
+                return;
+            }
+
             baseTowers = TowerRegistry.Active.Count;
             ShowStep();
         }
@@ -178,24 +188,24 @@ namespace BachDang.UI
             switch (step)
             {
                 case 0:
-                    stepText.text = "Bước 1 — Dựng một căn cứ";
-                    SetHint("Chọn một loại căn cứ ở THANH XÂY góc dưới bên trái. "
-                          + "Những ô đặt được sẽ sáng lên trên bờ và trên cồn; bấm một ô để dựng.");
+                    stepText.text = L.T("Bước 1 — Dựng một căn cứ");
+                    SetHint(L.T("Chọn một loại căn cứ ở THANH XÂY góc dưới bên phải. "
+                              + "Những ô đặt được sẽ sáng lên trên bờ và trên cồn; bấm một ô để dựng."));
                     break;
                 case 1:
-                    stepText.text = "Bước 2 — Dựng thêm một căn cứ nữa";
-                    SetHint("Một căn cứ không giữ nổi cả dòng sông. Ô nào khoá được "
-                          + "nhiều luồng nhất thì đáng tiền nhất. Dựng xong là hạm đội "
-                          + "kéo tới — hoặc bấm RA QUÂN khi đã sẵn sàng.");
+                    stepText.text = L.T("Bước 2 — Dựng thêm một căn cứ nữa");
+                    SetHint(L.T("Một căn cứ không giữ nổi cả dòng sông. Ô nào khoá được "
+                              + "nhiều luồng nhất thì đáng tiền nhất. Dựng xong là hạm đội "
+                              + "kéo tới — hoặc bấm RA QUÂN khi đã sẵn sàng."));
                     break;
                 case 2:
-                    stepText.text = "Bước 3 — Nhìn xuống lòng sông";
+                    stepText.text = L.T("Bước 3 — Nhìn xuống lòng sông");
                     SetHint(Rehearsing()
-                        ? "Bãi cọc đã cắm sẵn dưới đáy, và nó đang ngủ. "
-                          + "Đợi thuyền giặc đầu tiên vào bãi — nước sắp rút thử một lần."
-                        : "Bãi cọc đã cắm sẵn dưới đáy, và nó đang ngủ. "
-                          + "Việc của bạn không phải là giết sạch — mà là SỐNG tới lúc "
-                          + "nước rút, khi bãi cọc thức dậy.");
+                        ? L.T("Bãi cọc đã cắm sẵn dưới đáy, và nó đang ngủ. "
+                            + "Đợi thuyền giặc đầu tiên vào bãi — nước sắp rút thử một lần.")
+                        : L.T("Bãi cọc đã cắm sẵn dưới đáy, và nó đang ngủ. "
+                            + "Việc của bạn không phải là giết sạch — mà là SỐNG tới lúc "
+                            + "nước rút, khi bãi cọc thức dậy."));
                     break;
             }
         }
@@ -206,13 +216,13 @@ namespace BachDang.UI
 
             switch (step)
             {
-                case 0: SetHint("Xong. Căn cứ sẽ tự bắn mọi thứ đi ngang qua."); break;
-                case 1: SetHint("Xong. Giữ cho chúng đừng vượt qua phòng tuyến."); break;
+                case 0: SetHint(L.T("Xong. Căn cứ sẽ tự bắn mọi thứ đi ngang qua.")); break;
+                case 1: SetHint(L.T("Xong. Giữ cho chúng đừng vượt qua phòng tuyến.")); break;
                 case 2: SetHint(Rehearsing()
-                            ? "Nước rút — cọc trồi lên xé thuyền! Tới NƯỚC RÚT LỚN, cả bãi cọc "
-                              + "sẽ như vậy. Việc của bạn là SỐNG tới lúc đó."
-                            : "Đó chính là kế của Ngô Quyền: nhử chúng vào, "
-                              + "cầm chân chúng, rồi để nước rút kết liễu."); break;
+                            ? L.T("Nước rút — cọc trồi lên xé thuyền! Tới NƯỚC RÚT LỚN, cả bãi cọc "
+                                + "sẽ như vậy. Việc của bạn là SỐNG tới lúc đó.")
+                            : L.T("Đó chính là kế của Ngô Quyền: nhử chúng vào, "
+                                + "cầm chân chúng, rồi để nước rút kết liễu.")); break;
             }
         }
 
@@ -221,6 +231,7 @@ namespace BachDang.UI
             finished = true;
             ClearBeckon();
             panel.gameObject.SetActive(false);
+            Core.ScoreStore.MarkTutorialDone();
         }
 
         void SetHint(string text)

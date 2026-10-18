@@ -9,10 +9,13 @@ namespace BachDang.UI
     /// <summary>
     /// Đồng hồ thắng cuộc giữa trên màn hình: NƯỚC RÚT SAU m:ss.
     ///
-    /// Plan GameplayV2 mục G gọi đây là thứ quan trọng nhất trên màn hình,
-    /// vậy mà trước đây nó là dòng chữ NHỎ NHẤT, nằm dưới đáy thước triều.
-    /// Nay to, ở giữa, trong mặt đồng hồ trống đồng. Dưới 60 giây: đỏ son và
+    /// Plan GameplayV2 mục G gọi đây là thứ quan trọng nhất trên màn hình.
+    /// To, ở giữa, trong mặt đồng hồ trống đồng. Dưới 60 giây: đỏ son và
     /// đập theo nhịp. Lúc Nước Rút Lớn: đếm giây cọc còn xé.
+    ///
+    /// Đây là chỉ báo thuỷ triều DUY NHẤT trên HUD. Thước triều đứng cũ đã bỏ:
+    /// triều chỉ rút một lần ở cuối trận nên thước đứng yên gần cả ván. Những
+    /// gì thước còn nói được (diễn tập, cọc đang xé) nay nằm ở dòng nhãn.
     /// </summary>
     public sealed class EbbClock : MonoBehaviour
     {
@@ -24,6 +27,7 @@ namespace BachDang.UI
 
         WaveRunner waves;
         float baseSize;
+        int shownSeconds = int.MinValue;   // dựng lại chuỗi chỉ khi số giây đổi — không cấp phát mỗi khung
 
         void Start()
         {
@@ -39,25 +43,35 @@ namespace BachDang.UI
 
             if (tide != null && tide.IsGreatEbb)
             {
-                SetLabel("NƯỚC ĐANG RÚT");
-                timeText.text = Mathf.CeilToInt(tide.GreatEbbRemaining) + "s";
+                SetLabel(L.T("NƯỚC RÚT — CỌC ĐANG XÉ"));
+                int remaining = Mathf.CeilToInt(tide.GreatEbbRemaining);
+                if (shownSeconds != -1 - remaining)   // âm: phân biệt với đồng hồ đếm ngược
+                {
+                    shownSeconds = -1 - remaining;
+                    timeText.text = remaining + "s";
+                }
                 Pulse(true);
                 return;
             }
 
             float left = director != null ? director.SecondsUntilGreatEbb : 0f;
             int total = Mathf.CeilToInt(left);
-            timeText.text = (total / 60) + ":" + (total % 60).ToString("00");
+            if (shownSeconds != total)
+            {
+                shownSeconds = total;
+                timeText.text = (total / 60) + ":" + (total % 60).ToString("00");
+            }
 
-            if (waves != null && waves.WaitingForPlayer) SetLabel("CHỜ LỆNH RA QUÂN");
-            else SetLabel("NƯỚC RÚT SAU");
+            if (tide != null && tide.IsRehearsal) SetLabel(L.T("DIỄN TẬP — NƯỚC RÚT NGẮN"));
+            else if (waves != null && waves.WaitingForPlayer) SetLabel(L.T("CHỜ LỆNH RA QUÂN"));
+            else SetLabel(L.T("NƯỚC RÚT SAU"));
 
             Pulse(left > 0f && left < 60f);
         }
 
         void SetLabel(string text)
         {
-            if (labelText == null) return;
+            if (labelText == null || labelText.text == text) return;
             labelText.text = text;
             labelText.color = label;
         }

@@ -13,7 +13,7 @@ MonoBehaviour:
   m_Name: Enemy_LauThuyen
   m_EditorClassIdentifier: BachDang.Gameplay::BachDang.Gameplay.EnemyData
   displayName: "L\xE2u thuy\u1EC1n"
-  maxHealth: 500
+  maxHealth: 450
   armor: 20
   fireResistance: 0
   speed: 1.4
@@ -22,7 +22,7 @@ MonoBehaviour:
   meleeDps: 25
   volleyDamage: 12
   volleyRate: 0.6
-  volleyRangeInCells: 4.5
-  bounty: 40
+  volleyRangeInCells: 5.5
+  bounty: 32
   flagCost: 3
   prefab: {fileID: 4277257634323658416, guid: 0a4bfcca1581e1641830d153cac368da, type: 3}

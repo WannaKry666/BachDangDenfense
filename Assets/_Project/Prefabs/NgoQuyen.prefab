@@ -1258,10 +1258,10 @@ MonoBehaviour:
   m_Name: 
   m_EditorClassIdentifier: BachDang.Gameplay::BachDang.Gameplay.CommanderAbilities
   abilities:
-  - {fileID: 11400000, guid: 58d4230d5f28a8b47b1e217b4d9245d8, type: 2}
+  - {fileID: 11400000, guid: 5c88c10fa36b478fa02035bfb328cc6a, type: 2}
   - {fileID: 11400000, guid: a04eaacabc1942342aae37d67e0ca70b, type: 2}
   worldCamera: {fileID: 0}
-  commandRadiusInCells: 8
+  commandRadiusInCells: 9.5
   castPulseColor: {r: 1, g: 0.85, b: 0.45, a: 0.8}
 --- !u!114 &4779171366158082019
 MonoBehaviour:
@@ -1275,7 +1275,7 @@ MonoBehaviour:
   m_Script: {fileID: 11500000, guid: 0f2a96084f7bccf4d9e2bb65fa69a18d, type: 3}
   m_Name: 
   m_EditorClassIdentifier: BachDang.Gameplay::BachDang.Gameplay.CommanderAura
-  radiusInCells: 5
+  radiusInCells: 6
   fireRateBonus: 0.2
 --- !u!114 &4515015083860314305
 MonoBehaviour:
@@ -1337,12 +1337,13 @@ MonoBehaviour:
   regenDelay: 5
   regenFraction: 0.04
   respawnSeconds: 20
-  bowRangeInCells: 5
+  bowRangeInCells: 6
   bowDamage: 10
   bowInterval: 1
   arrowPrefab: {fileID: 4238254453681100946, guid: f6fa3d899f7b8fd428d5a34c82e4a7f2, type: 3}
-  engageRadiusInCells: 3
-  leashInCells: 5
+  fireArrowPrefab: {fileID: 4238254453681100946, guid: 6233d42f7639e364cae20e16824432c9, type: 3}
+  engageRadiusInCells: 3.5
+  leashInCells: 6
   engageDistance: 1.2
   halfWidth: 1.2
 --- !u!114 &8525134264295290918

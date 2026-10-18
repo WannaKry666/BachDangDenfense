@@ -35,7 +35,7 @@ namespace BachDang.Gameplay
         /// Cú bấm trái khung hình này đã có người nhận.
         ///
         /// Chuột trái có tới bốn nơi muốn dùng: đặt công trình, chọn Ngô Quyền,
-        /// ra lệnh cho ông đi, và mở bảng thông tin tháp. Ai nhận trước thì gọi
+        /// ra lệnh cho ông đi, và mở vòng nút của tháp. Ai nhận trước thì gọi
         /// ConsumeLeftClick, những nơi sau hỏi cờ này rồi đứng im.
         ///
         /// Thứ tự do execution order quyết định: CommanderSelection chạy sớm

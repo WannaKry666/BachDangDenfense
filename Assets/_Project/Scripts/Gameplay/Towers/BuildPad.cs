@@ -148,7 +148,7 @@ namespace BachDang.Gameplay
         }
 
         /// <summary>
-        /// Con trỏ bắt được ô này không: ô có công trình (để mở bảng thông tin),
+        /// Con trỏ bắt được ô này không: ô có công trình (để mở vòng nút công trình),
         /// hoặc ô trống đang hiện vì đặt được thứ người chơi cầm.
         /// </summary>
         public bool Pickable => !IsFree || (holding != null && AvailableFor(holding));
@@ -235,10 +235,12 @@ namespace BachDang.Gameplay
                 // Giờ thật: hướng dẫn vẫn phải gọi mời khi người chơi tạm dừng.
                 float pulse = 0.5f + 0.5f * Mathf.Sin(Time.unscaledTime * 4f);
                 highlight.GetPropertyBlock(block);
-                block.SetColor("_BaseColor", Color.Lerp(validColor, beckonTint, pulse));
+                block.SetColor(BaseColorId, Color.Lerp(validColor, beckonTint, pulse));
                 highlight.SetPropertyBlock(block);
             }
         }
+
+        static readonly int BaseColorId = Shader.PropertyToID("_BaseColor");
 
         bool beckon;
 
@@ -273,7 +275,7 @@ namespace BachDang.Gameplay
             if (highlight == null || block == null) return;
 
             highlight.GetPropertyBlock(block);
-            block.SetColor("_BaseColor", ColorFor(state));
+            block.SetColor(BaseColorId, ColorFor(state));
             highlight.SetPropertyBlock(block);
         }
 
@@ -311,16 +313,33 @@ namespace BachDang.Gameplay
         /// y = 0 thì lệch `chiềuCao / tan(pitch)` — hạ camera xuống nhìn ngang
         /// là không bao giờ bấm trúng ô trên gò nữa. Mỗi ô một mặt phẳng riêng
         /// thì đúng ở mọi góc, và không cần collider hay layer nào.
+        ///
+        /// Riêng ô ĐÃ CÓ công trình thì thử trước bằng hộp bao của chính công
+        /// trình (<see cref="PickVolume"/>): mặt phẳng chân ô chỉ bắt được phần
+        /// chân, còn bấm vào thân hay đỉnh tháp khi camera thấp thì tia cắt đất
+        /// ở tít phía sau. Trúng hộp bao thì thắng mọi cú trúng mặt phẳng, và
+        /// giữa các hộp thì cái gần camera nhất thắng — tháp trước che tháp sau.
         /// </summary>
         public static BuildPad Under(Ray ray)
         {
             BuildPad best = null;
             float bestDistance = float.MaxValue;
 
+            BuildPad bestBody = null;
+            float bestBodyDistance = float.MaxValue;
+
             for (int i = 0; i < active.Count; i++)
             {
                 var pad = active[i];
                 if (pad == null || !pad.Pickable) continue;
+
+                if (pad.Occupant != null &&
+                    PickVolume.Raycast(pad.Occupant.transform, ray, out float along) &&
+                    along < bestBodyDistance)
+                {
+                    bestBodyDistance = along;
+                    bestBody = pad;
+                }
 
                 Vector3 centre = pad.transform.position;
 
@@ -339,7 +358,7 @@ namespace BachDang.Gameplay
                 best = pad;
             }
 
-            return best;
+            return bestBody != null ? bestBody : best;
         }
 
         /// <summary>Trả mọi ô về trạng thái nghỉ. Gọi khi người chơi bỏ chọn.</summary>

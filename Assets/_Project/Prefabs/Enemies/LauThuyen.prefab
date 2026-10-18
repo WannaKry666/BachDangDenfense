@@ -1878,7 +1878,7 @@ MonoBehaviour:
   m_EditorClassIdentifier: BachDang.Gameplay::BachDang.Gameplay.ShipGunner
   damage: 12
   fireRate: 0.5
-  rangeInCells: 4
+  rangeInCells: 5
 --- !u!114 &5811800413492539700
 MonoBehaviour:
   m_ObjectHideFlags: 0

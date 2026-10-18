@@ -19,7 +19,11 @@ namespace BachDang.Gameplay
         FlagLost,      // lọt lưới, mất một lá cờ
         Victory,
         Defeat,
-        MeleeClash     // giáo va mạn thuyền lúc giáp lá cà. Thêm ở CUỐI: asset lưu theo số thứ tự
+        MeleeClash,    // giáo va mạn thuyền lúc giáp lá cà. Thêm ở CUỐI: asset lưu theo số thứ tự
+        TowerBuild,    // dựng xong công trình
+        TowerUpgrade,  // nâng bậc công trình
+        TowerSell,     // dỡ công trình, hoàn quân lương
+        UiClick        // bấm nút trên giao diện
     }
 
     /// <summary>
@@ -55,7 +59,19 @@ namespace BachDang.Gameplay
         [Tooltip("Nhạc lúc Nước Rút Lớn. Để trống thì giữ nhạc cũ nhưng đẩy nhịp lên.")]
         public AudioClip musicEbb;
 
+        [Tooltip("Nhạc menu chính. Để trống thì dùng nhạc cầm cự.")]
+        public AudioClip musicMenu;
+
+        [Tooltip("Nhạc lúc kỳ hạm vào sông (đợt boss). Để trống thì giữ nhạc cầm cự.")]
+        public AudioClip musicBoss;
+
         [Range(0f, 1f)] public float musicVolume = 0.55f;
+
+        [Header("Âm nền")]
+        [Tooltip("Tiếng sông nước, gió, trống trận xa — lặp suốt trận, không phát ở menu.")]
+        public AudioClip ambientRiver;
+
+        [Range(0f, 1f)] public float ambientVolume = 0.35f;
 
         [Header("Hiệu ứng")]
         public Entry[] effects;

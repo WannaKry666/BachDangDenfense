@@ -100,10 +100,12 @@ namespace BachDang.EditorTools.Environment
         static Texture2D CopyTex(string dir, string name, string file, bool normal)
         {
             string from = System.IO.Path.Combine(dir, file);
-            if (!System.IO.File.Exists(from)) return null;
             string dst = CharDir + "/Textures";
-            EnvPaths.EnsureFolder(dst);
             string to = $"{dst}/T_{name}_{file}";
+            // Không có bản tải gốc (máy khác / đã dọn Downloads) thì dùng texture
+            // đã chép vào project từ trước — trả null sẽ xoá màu lính thành trắng.
+            if (!System.IO.File.Exists(from)) return AssetDatabase.LoadAssetAtPath<Texture2D>(to);
+            EnvPaths.EnsureFolder(dst);
             System.IO.File.Copy(from, EnvPaths.ToFull(to), true);
             AssetDatabase.ImportAsset(to, ImportAssetOptions.ForceSynchronousImport);
             var imp = (TextureImporter)AssetImporter.GetAtPath(to);

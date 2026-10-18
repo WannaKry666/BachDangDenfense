@@ -7,9 +7,7 @@ namespace BachDang.Gameplay
     /// <summary>
     /// Doanh trại — căn cứ duy nhất không gây sát thương đáng kể.
     ///
-    /// Đặt trên bờ thì thả THUỶ QUÂN xuống sông; đặt trên ô lau sậy thì thả
-    /// QUÂN MAI PHỤC chặn bộ binh trên luồng bờ. Một hệ thống, hai chỗ đặt,
-    /// hai loại mục tiêu — bớt được một khái niệm phải giải thích cho người chơi.
+    /// Đặt trên bờ, thả THUỶ QUÂN xuống sông áp mạn chặn thuyền địch.
     ///
     /// Con số phải canh kỹ nhất trong cả hệ thống là HIỆU SUẤT CHẶN: quân ta
     /// sống được bao lâu chia cho thời gian thả lại. Nếu ba chiếc chặn được ba
@@ -119,6 +117,11 @@ namespace BachDang.Gameplay
 
         float CellSize => GridManager.Instance != null ? GridManager.Instance.CellSize : 1f;
 
+        WaveRunner runner;
+
+        /// <summary>Tìm WaveRunner một lần — GuardFacing chạy mỗi lần sinh quân.</summary>
+        WaveRunner Runner => runner != null ? runner : runner = Object.FindFirstObjectByType<WaveRunner>();
+
         public float EngageRadiusWorld => engageRadiusInCells * CellSize;
         public float LeashWorld => leashInCells * CellSize;
         public float RallyRangeWorld => rallyRangeInCells * CellSize;
@@ -190,14 +193,14 @@ namespace BachDang.Gameplay
         {
             point = default;
 
-            var runner = Object.FindFirstObjectByType<WaveRunner>();
+            var runner = Runner;
             if (runner == null) return false;
 
             Vector3 here = transform.position;
             float best = RallyRangeWorld * RallyRangeWorld;
             bool found = false;
 
-            for (int lane = 0; lane < 8; lane++)
+            for (int lane = 0; lane < runner.RiverRouteCount; lane++)
             {
                 var route = runner.PickRiverRoute(lane);
                 if (route == null) break;
@@ -277,13 +280,13 @@ namespace BachDang.Gameplay
         /// </summary>
         public Vector3 GuardFacing(Vector3 at)
         {
-            var runner = Object.FindFirstObjectByType<WaveRunner>();
+            var runner = Runner;
             if (runner == null) return Vector3.forward;
 
             Vector3 best = Vector3.forward;
             float bestDistance = float.PositiveInfinity;
 
-            for (int lane = 0; lane < 8; lane++)
+            for (int lane = 0; lane < runner.RiverRouteCount; lane++)
             {
                 var route = runner.PickRiverRoute(lane);
                 if (route == null) break;

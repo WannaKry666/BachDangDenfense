@@ -89,7 +89,7 @@ namespace BachDang.Gameplay
         /// Giây còn lại cho tới NƯỚC RÚT LỚN — đồng hồ thắng cuộc.
         ///
         /// Đây là câu trả lời cho "tôi phải sống thêm bao lâu nữa", thứ duy nhất
-        /// giữ cho tám phút cầm cự có nghĩa. TideGauge hiện nó to và luôn hiện.
+        /// giữ cho tám phút cầm cự có nghĩa. EbbClock hiện nó to và luôn hiện.
         /// </summary>
         public float SecondsUntilGreatEbb =>
             State == MatchState.GreatEbb || State == MatchState.Won || State == MatchState.Lost
@@ -215,10 +215,10 @@ namespace BachDang.Gameplay
         /// <summary>
         /// Vào NƯỚC RÚT LỚN: đổi trạng thái, rút nước, cả hạm đội quay đầu.
         ///
-        /// Mọi đường dẫn tới nước rút đều phải đi qua đây — hết lịch, quân lệnh
-        /// Quyết chiến, phím thử T. Trước đây Quyết chiến gọi thẳng TideSystem:
-        /// nước rút thật nhưng trận vẫn kẹt ở BossPhase, hạm đội không quay đầu,
-        /// không ai kết luận thắng thua, rồi hết lịch lại gọi nước rút lần nữa.
+        /// Mọi đường dẫn tới nước rút đều phải đi qua đây — hết lịch, phím thử T.
+        /// Gọi thẳng TideSystem thì nước rút thật nhưng trận vẫn kẹt ở BossPhase,
+        /// hạm đội không quay đầu, không ai kết luận thắng thua, rồi hết lịch lại
+        /// gọi nước rút lần nữa.
         /// </summary>
         /// <returns>false nếu đã ở nước rút hoặc trận đã xong.</returns>
         public bool BeginGreatEbb()
@@ -240,9 +240,19 @@ namespace BachDang.Gameplay
         /// </summary>
         void OrderFleetToFlee()
         {
-            var flagships = UnityEngine.Object.FindObjectsByType<Flagship>(FindObjectsSortMode.None);
-            for (int i = 0; i < flagships.Length; i++)
+            var flagships = Flagship.Active;
+            for (int i = 0; i < flagships.Count; i++)
                 if (flagships[i] != null) flagships[i].BeginRetreat();
+
+            // Thuyền thường cũng quay đầu. Bản trước chỉ kỳ hạm chạy, còn cả hạm
+            // đội vẫn tiến và làm mất cờ ngay giữa cú kết — người chơi thua vì
+            // mấy chiếc thuyền lẻ trong lúc đang nhìn bãi cọc xé kỳ hạm.
+            // Quét cả scene chứ không hỏi EnemyRegistry: thuyền còn ngoài biển chưa
+            // vào danh sách, bỏ sót thì chúng vào sông giữa lúc nước rút. Chạy một
+            // lần mỗi trận nên không đáng lo chi phí.
+            var ships = UnityEngine.Object.FindObjectsByType<EnemyShip>(FindObjectsSortMode.None);
+            for (int i = 0; i < ships.Length; i++)
+                if (ships[i] != null && ships[i].Flagship == null) ships[i].BeginFlee();
         }
 
         void Update()
@@ -306,13 +316,13 @@ namespace BachDang.Gameplay
         /// <summary>Còn kỳ hạm nào đang nổi trên sông không.</summary>
         static bool FlagshipAfloat()
         {
-            var flagships = UnityEngine.Object.FindObjectsByType<Flagship>(FindObjectsSortMode.None);
-            for (int i = 0; i < flagships.Length; i++)
+            var flagships = Flagship.Active;
+            for (int i = 0; i < flagships.Count; i++)
             {
                 var f = flagships[i];
                 if (f == null || f.HasEscaped) continue;
 
-                var ship = f.GetComponent<EnemyShip>();
+                var ship = f.Ship;
                 if (ship != null && ship.IsAlive) return true;
             }
             return false;

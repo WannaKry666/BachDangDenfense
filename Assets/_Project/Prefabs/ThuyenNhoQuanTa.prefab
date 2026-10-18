@@ -50,7 +50,7 @@ MonoBehaviour:
   m_Script: {fileID: 11500000, guid: cea70844e6cc85547bc26531c93d3688, type: 3}
   m_Name: 
   m_EditorClassIdentifier: BachDang.Gameplay::BachDang.Gameplay.AlliedUnit
-  damagePerSecond: 7
+  damagePerSecond: 5
   draft: 0.04
   speed: 5
   engageDistance: 1.2
@@ -62,7 +62,7 @@ MonoBehaviour:
   skipPreyBelowHealth: 20
   attackInterval: 1
   regenDelay: 4
-  regenFraction: 0.15
+  regenFraction: 0.1
   selectionMarker: {fileID: 1736868107905987528}
 --- !u!114 &3962340023106774027
 MonoBehaviour:

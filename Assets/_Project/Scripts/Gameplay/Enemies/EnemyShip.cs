@@ -8,7 +8,6 @@ namespace BachDang.Gameplay
     /// <summary>
     /// Thuyền địch đi theo spline luồng sông. Không dùng NavMesh —
     /// luồng sông là đường cố định, spline rẻ hơn và mượt hơn nhiều.
-    /// NavMesh chỉ dành cho bộ binh sau khi đổ bộ.
     /// </summary>
     [RequireComponent(typeof(Health))]
     public sealed class EnemyShip : MonoBehaviour
@@ -20,14 +19,11 @@ namespace BachDang.Gameplay
         float distanceTravelled;
         float routeLength = 1f;
         float groundedTimer;
-        float hastenTimer;
-        float hastenMultiplier = 1f;
 
         public EnemyData Data => data;
         public Health Health => health;
         public SplineContainer Route => route;
 
-        /// <summary>Thuyền thì cọc với tới, bộ binh trên bờ thì không.</summary>
         /// <summary>Tiến độ dọc luồng sông, 0 ở cửa sông và 1 ở phòng tuyến.</summary>
         public float PathProgress => routeLength <= 0f ? 0f : distanceTravelled / routeLength;
 
@@ -274,12 +270,13 @@ namespace BachDang.Gameplay
             berths = new IShipBlocker[hullHalf.y * 2f >= sternSlotMinLength ? 3 : 2];
         }
 
-        /// <summary>Đang chịu tác dụng của quân lệnh Kế nhử.</summary>
-        public bool IsHastened => hastenTimer > 0f;
+        /// <summary>Thành phần kỳ hạm nếu đây là kỳ hạm — cache để cọc và tướng khỏi GetComponent mỗi khung.</summary>
+        public Flagship Flagship { get; private set; }
 
         void Awake()
         {
             health = GetComponent<Health>();
+            Flagship = GetComponent<Flagship>();
         }
 
         void OnEnable()
@@ -325,7 +322,17 @@ namespace BachDang.Gameplay
             routeLength = route != null ? route.CalculateLength() : 1f;
             if (routeLength <= 0f) routeLength = 1f;
 
-            health.Configure(data.maxHealth, data.armor, data.fireResistance);
+            // Prefab thiếu Health thì WaveRunner AddComponent SAU Awake/OnEnable —
+            // lấy lại ở đây và đăng ký Died, không thì thuyền không bao giờ chìm.
+            if (health == null)
+            {
+                health = GetComponent<Health>();
+                if (health != null && isActiveAndEnabled) health.Died += OnDied;
+            }
+            float healthScale = Flagship != null
+                ? DifficultySettings.FlagshipHealth
+                : DifficultySettings.EnemyHealth;
+            health.Configure(data.maxHealth * healthScale, data.armor, data.fireResistance);
 
             approach = null;
             if (seaApproach != null && approachSeconds > 0f)
@@ -393,33 +400,6 @@ namespace BachDang.Gameplay
         }
 
         /// <summary>
-        /// Quân lệnh "Kế nhử" gọi — thuyền đi nhanh hơn.
-        /// Nghe ngược đời, nhưng đó là cách kéo địch vào sâu trước khi nước rút.
-        /// </summary>
-        public void Hasten(float multiplier, float duration)
-        {
-            hastenMultiplier = Mathf.Max(1f, multiplier);
-            hastenTimer = Mathf.Max(hastenTimer, duration);
-        }
-
-        float slowTimer;
-        float slowMultiplier = 1f;
-
-        /// <summary>Đang chịu tác dụng của quân lệnh Nghi binh.</summary>
-        public bool IsSlowed => slowTimer > 0f;
-
-        /// <summary>
-        /// Quân lệnh "Nghi binh" gọi — thuyền nghi có phục binh, chèo dè dặt.
-        /// Hai lần chồng nhau thì lấy mức chậm hơn, không nhân dồn.
-        /// </summary>
-        public void Slow(float multiplier, float duration)
-        {
-            multiplier = Mathf.Clamp01(multiplier);
-            if (slowTimer <= 0f || multiplier < slowMultiplier) slowMultiplier = multiplier;
-            slowTimer = Mathf.Max(slowTimer, duration);
-        }
-
-        /// <summary>
         /// Một script khác đang lái thuyền này (kỳ hạm lúc tháo chạy). Thuyền
         /// vẫn BẬT — vẫn ở trong EnemyRegistry — để cọc, tháp và thuyền ta còn
         /// thấy nó.
@@ -430,6 +410,38 @@ namespace BachDang.Gameplay
         /// nằm trên cọc suốt 45 giây không mất máu, rồi thoát ra biển.
         /// </summary>
         public bool DrivenExternally { get; set; }
+
+        /// <summary>
+        /// Vận tốc dọc luồng (đơn vị/giây, âm là đi ngược về biển) khi
+        /// DrivenExternally. Kẻ lái ngoài đặt giá trị này để PredictPosition
+        /// ngắm đón đầu đúng hướng — kỳ hạm tháo chạy đi lùi theo spline.
+        /// </summary>
+        public float ExternalSpeed { get; set; }
+
+        /// <summary>Độ dài luồng sông, đo một lần lúc Spawn.</summary>
+        public float RouteLength => routeLength;
+
+        /// <summary>Nửa chiều dài thân (mũi tới tâm) — bãi cọc dò theo thân kỳ hạm chứ không chỉ một điểm.</summary>
+        public float HullHalfLength => hullHalf.y;
+
+        /// <summary>Đang quay đầu chạy ra biển lúc Nước Rút Lớn.</summary>
+        public bool IsFleeing { get; private set; }
+
+        /// <summary>
+        /// Nước cạn — quay đầu chạy ngược luồng, qua chính bãi cọc vừa đi qua.
+        /// Thuyền còn ngoài biển (chưa vào sông) thì rút luôn khỏi trận: nó ở
+        /// trong mù, người chơi không thấy, và không còn gì để làm ở đó.
+        /// Kỳ hạm không dùng hàm này — nó có đường tháo chạy riêng (Flagship).
+        /// </summary>
+        public void BeginFlee()
+        {
+            if (!IsAlive || IsFleeing || DrivenExternally) return;
+            if (approach != null) { Retire(); return; }
+            IsFleeing = true;
+            FacingBack = true;
+        }
+
+        float CurrentSpeed => data.speed * (IsGrounded ? data.groundedSpeedFactor : 1f);
 
         void Update()
         {
@@ -442,9 +454,6 @@ namespace BachDang.Gameplay
             }
 
             if (groundedTimer > 0f) groundedTimer -= Time.deltaTime;
-
-            if (hastenTimer > 0f) hastenTimer -= Time.deltaTime;
-            if (slowTimer > 0f) slowTimer -= Time.deltaTime;
 
             // Kỳ hạm đang tháo chạy tự lái (Flagship.Retreat). Lính trên boong
             // vẫn đánh trả kẻ đang áp mạn, nhưng không đi theo luồng ở đây.
@@ -463,13 +472,19 @@ namespace BachDang.Gameplay
                 return;
             }
 
+            // Tháo chạy: lùi về cửa sông, không bắn nữa. Mắc cọc thì chậm lại
+            // như lúc tiến — đó là lúc bãi cọc xé được nhiều nhất.
+            if (IsFleeing)
+            {
+                distanceTravelled -= CurrentSpeed * Time.deltaTime;
+                if (distanceTravelled <= 0f) { Retire(); return; }
+                PlaceOnRoute();
+                return;
+            }
+
             Volley();
 
-            float speed = data.speed
-                        * (IsGrounded ? data.groundedSpeedFactor : 1f)
-                        * (hastenTimer > 0f ? hastenMultiplier : 1f)
-                        * (slowTimer > 0f ? slowMultiplier : 1f);
-            distanceTravelled += speed * Time.deltaTime;
+            distanceTravelled += CurrentSpeed * Time.deltaTime;
 
             if (distanceTravelled >= routeLength)
             {
@@ -497,9 +512,30 @@ namespace BachDang.Gameplay
                 position.y = TideSystem.Instance.WaterY - data.draft;
 
             transform.position = position;
-            if (forward.sqrMagnitude > 0.0001f)
+            if (forward.sqrMagnitude < 0.0001f) return;
+
+            if (FacingBack)
+            {
+                // Đi ngược luồng thì mũi hướng ngược tiếp tuyến. Xoay dần chứ
+                // không lật tức thì, để người chơi thấy thuyền quay đầu.
+                Quaternion look = Quaternion.LookRotation(-forward, Vector3.up);
+                transform.rotation = Quaternion.RotateTowards(
+                    transform.rotation, look, turnAroundSpeed * Time.deltaTime);
+            }
+            else
+            {
                 transform.rotation = Quaternion.LookRotation(forward, Vector3.up);
+            }
         }
+
+        /// <summary>
+        /// Thuyền đang đi ngược luồng (kỳ hạm tháo chạy): PlaceOnRoute quay mũi
+        /// về phía cửa sông thay vì phía thượng lưu.
+        /// </summary>
+        public bool FacingBack { get; set; }
+
+        [Tooltip("Tốc độ quay đầu (độ/giây) khi chuyển sang đi ngược luồng.")]
+        [SerializeField] float turnAroundSpeed = 90f;
 
         /// <summary>
         /// Thuyền sẽ ở đâu sau bấy nhiêu giây nữa, nếu nó cứ đi như hiện tại.
@@ -512,9 +548,10 @@ namespace BachDang.Gameplay
         {
             if (route == null) return transform.position;
 
-            float speed = data != null
-                ? data.speed * (IsGrounded ? data.groundedSpeedFactor : 1f)
-                : 0f;
+            float speed = DrivenExternally ? ExternalSpeed
+                : data == null ? 0f
+                : IsFleeing ? -CurrentSpeed
+                : CurrentSpeed;
 
             float t = Mathf.Clamp01((distanceTravelled + speed * secondsAhead) / routeLength);
             Vector3 position = route.EvaluatePosition(t);
@@ -538,7 +575,21 @@ namespace BachDang.Gameplay
         void OnDied(Object killer)
         {
             EconomySystem.Instance?.RegisterKill(this, killer);
-            Destroy(gameObject);
+            BeginSinking();
+        }
+
+        /// <summary>
+        /// Hết máu: rút khỏi trận ngay (tắt component → rời EnemyRegistry, tháp
+        /// và cọc thôi nhắm), nhưng để thân thuyền lại chìm dần cho người chơi thấy.
+        /// Lắc nổi và va chạm tắt luôn, không thì xác thuyền vừa chìm vừa nhấp nhô
+        /// và vẫn bấm chọn được.
+        /// </summary>
+        void BeginSinking()
+        {
+            enabled = false;
+            foreach (var bob in GetComponentsInChildren<ShipBob>()) bob.enabled = false;
+            foreach (var col in GetComponentsInChildren<Collider>()) col.enabled = false;
+            if (GetComponent<SinkingWreck>() == null) gameObject.AddComponent<SinkingWreck>();
         }
 
         void Leak()

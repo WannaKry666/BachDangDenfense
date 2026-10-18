@@ -7,8 +7,8 @@ namespace BachDang.Gameplay
     /// Kỳ hạm Lưu Hoằng Tháo.
     ///
     /// Giai đoạn 1: tiến vào thượng lưu, gọi thuyền hộ tống.
-    /// Giai đoạn 2 (dưới 50% máu): quay đầu tháo chạy ra cửa sông, và chịu
-    /// sát thương gấp ba từ cọc. Bãi cọc bạn đặt lúc nhử địch vào giờ thành
+    /// Giai đoạn 2 (khi NƯỚC RÚT LỚN bắt đầu): quay đầu tháo chạy ra cửa sông,
+    /// và chịu sát thương gấp ba từ cọc. Bãi cọc bạn đặt lúc nhử địch vào giờ thành
     /// bức tường chặn đường rút — đúng diễn biến lịch sử: quân Nam Hán không
     /// thua lúc tiến, mà thua lúc rút.
     /// </summary>
@@ -40,11 +40,27 @@ namespace BachDang.Gameplay
                  "Tắt để đo cú kết khi không ai ghim.")]
         public bool pinnable = true;
 
+        static readonly System.Collections.Generic.List<Flagship> active = new();
+
+        /// <summary>Kỳ hạm đang có trong scene — MatchDirector hỏi ở đây thay vì quét scene.</summary>
+        public static System.Collections.Generic.IReadOnlyList<Flagship> Active => active;
+
+        [RuntimeInitializeOnLoadMethod(RuntimeInitializeLoadType.SubsystemRegistration)]
+        static void ResetStatics()
+        {
+            active.Clear();
+            Sunk = null;
+            Escaped = null;
+            Defeated = null;
+        }
+
         EnemyShip ship;
         Health health;
         WaveRunner runner;
         float escortTimer;
         bool retreating;
+
+        public EnemyShip Ship => ship;
 
         public bool IsRetreating => retreating;
         public float StakeVulnerability => retreating ? stakeVulnerability : 1f;
@@ -84,6 +100,13 @@ namespace BachDang.Gameplay
                 health.Damaged += OnDamaged;
             }
         }
+
+        void OnEnable()
+        {
+            if (!active.Contains(this)) active.Add(this);
+        }
+
+        void OnDisable() => active.Remove(this);
 
         void OnDestroy()
         {
@@ -144,6 +167,7 @@ namespace BachDang.Gameplay
             // Kỳ hạm tự lo di chuyển từ đây — nhưng KHÔNG tắt EnemyShip: tắt là
             // rời EnemyRegistry, và cọc lẫn tháp mất dấu nó. Xem DrivenExternally.
             ship.DrivenExternally = true;
+            ship.FacingBack = true;   // quay đầu chạy, không đi lùi
             // Từ giờ bãi cọc giết được — trừ khi nó rút vì đã thua: lúc ấy trận
             // đã thắng, để nó sống mà chạy cho người chơi xem.
             if (health != null && !IsDefeated) health.Floor = 0f;
@@ -155,12 +179,20 @@ namespace BachDang.Gameplay
             // Đây là việc của Ngô Quyền trong cú kết: ghim kỳ hạm cho cọc xé.
             if (pinnable && ship.IsEngaged)
             {
+                ship.ExternalSpeed = 0f;
                 ship.PlaceOnRoute();
                 return;
             }
 
-            float step = retreatSpeed * Time.deltaTime;
-            float progress = ship.PathProgress - step / Mathf.Max(0.01f, RouteLength());
+            // Mắc cọc thì lết chậm lại, đúng như thuyền thường. Bản trước kỳ hạm
+            // tự lái nên bỏ qua hẳn việc mắc cạn: cọc xé nhưng không giữ được nó,
+            // và nó băng qua cả bãi trong nửa phút.
+            float speed = retreatSpeed;
+            if (ship.IsGrounded && ship.Data != null) speed *= ship.Data.groundedSpeedFactor;
+
+            ship.ExternalSpeed = -speed;
+            float step = speed * Time.deltaTime;
+            float progress = ship.PathProgress - step / Mathf.Max(0.01f, ship.RouteLength);
 
             if (progress <= 0f)
             {
@@ -174,8 +206,6 @@ namespace BachDang.Gameplay
             ship.PlaceOnRoute();
         }
 
-        float RouteLength() =>
-            ship.Route != null ? Mathf.Max(0.01f, ship.Route.CalculateLength()) : 1f;
 
         void CallEscorts()
         {

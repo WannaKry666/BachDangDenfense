@@ -11,11 +11,10 @@ namespace BachDang.EditorTools.Environment
     /// TowerTierDressing). Cờ mang hoa văn mặt trống đồng Đông Sơn — cờ nước
     /// Việt thời Ngô Quyền, không dùng rồng hay chữ Hán kiểu phương Bắc.
     ///
-    ///   Bac 1: hai cờ đỏ trước mặt
-    ///   Bac 2: thêm hai cờ đỏ phía sau + hai lò lửa
-    ///   Bac 3: cờ soái vàng cao trên đỉnh
-    ///   Bac 4: hào quang tàn lửa vàng quanh chân
-    /// Công trình có ít bậc hơn thì chỉ thấy tới bậc của nó.
+    ///   Bac 1: bốn cờ đỏ, hai trước hai sau
+    ///   Bac 2: hai lò lửa + cờ soái vàng cao trên đỉnh + hào quang tàn lửa
+    ///          vàng quanh chân — bậc cuối, nên dồn hết thứ đẹp nhất vào đây
+    /// Mọi công trình đều có đúng 2 lần nâng.
     /// Chạy lại được: xoá nhóm "Bac n" cũ rồi dựng lại.
     /// </summary>
     public static class EnvTierBuilder
@@ -100,10 +99,10 @@ namespace BachDang.EditorTools.Environment
                 var g1 = Group(1);
                 Banner(g1, c0 + new Vector3(-hx, 0, hz), 20, banner, red, scale);
                 Banner(g1, c0 + new Vector3(hx, 0, hz), -20, banner, red, scale);
+                Banner(g1, c0 + new Vector3(-hx, 0, -hz), 160, banner, red, scale);
+                Banner(g1, c0 + new Vector3(hx, 0, -hz), -160, banner, red, scale);
 
                 var g2 = Group(2);
-                Banner(g2, c0 + new Vector3(-hx, 0, -hz), 160, banner, red, scale);
-                Banner(g2, c0 + new Vector3(hx, 0, -hz), -160, banner, red, scale);
                 foreach (float sx in new[] { -0.55f, 0.55f })
                 {
                     var b = new GameObject("Lo Lua");
@@ -118,12 +117,10 @@ namespace BachDang.EditorTools.Environment
                     fire.localPosition = new Vector3(0, 0.95f, 0);
                 }
 
-                var g3 = Group(3);
-                Banner(g3, new Vector3(bx.center.x + bx.extents.x * 0.3f, bx.max.y - 0.25f, bx.center.z - bx.extents.z * 0.3f), 0, bigBanner, yellow, scale);
+                Banner(g2, new Vector3(bx.center.x + bx.extents.x * 0.3f, bx.max.y - 0.25f, bx.center.z - bx.extents.z * 0.3f), 0, bigBanner, yellow, scale);
 
-                var g4 = Group(4);
                 var aura = new GameObject("Hao Quang").transform;
-                aura.SetParent(g4, false);
+                aura.SetParent(g2, false);
                 aura.localPosition = c0 + Vector3.up * 0.1f;
                 aura.localScale = Vector3.one * Mathf.Max(hx, hz);
 
@@ -131,7 +128,7 @@ namespace BachDang.EditorTools.Environment
                 dress.burstCentre = new Vector3(bx.center.x, bx.center.y, bx.center.z);
                 dress.burstRadius = Mathf.Max(hx, hz);
                 PrefabUtility.SaveAsPrefabAsset(root, path);
-                return $"{prefab}: 4 bậc trang trí, khuôn {bx.size}";
+                return $"{prefab}: 2 bậc trang trí, khuôn {bx.size}";
             }
             finally { PrefabUtility.UnloadPrefabContents(root); }
         }

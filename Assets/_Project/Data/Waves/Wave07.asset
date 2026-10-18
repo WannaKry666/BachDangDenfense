@@ -17,21 +17,24 @@ MonoBehaviour:
     k\xEDn m\u1EB7t s\xF4ng."
   buildTime: 8
   phaseSeconds: 65
-  supplyGrant: 230
+  supplyGrant: 195
   waitForTide: 0
   requiredPhase: 1
   maxTideWait: 45
   groups:
   - enemy: {fileID: 11400000, guid: 464962327d54c774896caaa44fbd9674, type: 2}
-    count: 3
-    spacing: 9
+    count: 7
+    spacing: 4.3
     startDelay: 0
-    usesBankRoute: 0
     routeIndex: -1
   - enemy: {fileID: 11400000, guid: a8991773c5529ad4b87f2938a4812e0c, type: 2}
-    count: 10
-    spacing: 1.2
+    count: 24
+    spacing: 0.7
     startDelay: 6
-    usesBankRoute: 0
+    routeIndex: -1
+  - enemy: {fileID: 11400000, guid: 041be67fae8e63743b29ff7443bf8092, type: 2}
+    count: 8
+    spacing: 1.05
+    startDelay: 20
     routeIndex: -1
   isBossWave: 0

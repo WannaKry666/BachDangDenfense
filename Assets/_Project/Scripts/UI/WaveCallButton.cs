@@ -1,3 +1,4 @@
+using BachDang.Core;
 using BachDang.Gameplay;
 using TMPro;
 using UnityEngine;
@@ -28,6 +29,7 @@ namespace BachDang.UI
         TMP_Text label;
         TMP_Text hint;
         bool shielded;
+        int shownReward = int.MinValue;   // nhãn có số thưởng: chỉ dựng lại khi số đổi
 
         void Start()
         {
@@ -94,23 +96,28 @@ namespace BachDang.UI
 
             if (waiting)
             {
-                label.text = shielded ? "RA\nQUÂN\n[G]" : "RA QUÂN  [G]";
+                label.text = shielded ? L.T("RA\nQUÂN\n[G]") : L.T("RA QUÂN  [G]");
+                shownReward = int.MinValue;
                 fill.color = shielded ? Color.white : UIBuild.Cinnabar;
                 // Nhịp nhẹ để mắt bắt được — đây là thứ duy nhất đang chờ người chơi.
                 float pulse = 0.5f + 0.5f * Mathf.Sin(Time.unscaledTime * 4f);
                 label.color = Color.Lerp(UIBuild.Parchment, UIBuild.Gold, pulse);
-                hint.text = "Hạm đội chờ lệnh. Dựng căn cứ trước, sẵn sàng thì ra quân.";
+                hint.text = L.T("Hạm đội chờ lệnh. Dựng căn cứ trước, sẵn sàng thì ra quân.");
             }
             else
             {
                 int reward = waves.EarlyCallReward;
-                if (shielded)
-                    label.text = reward > 0 ? "GỌI\nSỚM\n+" + reward : "GỌI\nSỚM\n[G]";
-                else
-                    label.text = reward > 0 ? "GỌI ĐỢT SỚM  +" + reward + "  [G]" : "GỌI ĐỢT SỚM  [G]";
+                if (reward != shownReward)
+                {
+                    shownReward = reward;
+                    if (shielded)
+                        label.text = reward > 0 ? L.F("GỌI\nSỚM\n+{0}", reward) : L.T("GỌI\nSỚM\n[G]");
+                    else
+                        label.text = reward > 0 ? L.F("GỌI ĐỢT SỚM  +{0}  [G]", reward) : L.T("GỌI ĐỢT SỚM  [G]");
+                }
                 fill.color = shielded ? new Color(0.85f, 0.8f, 0.75f, 1f) : UIBuild.Ink;
                 label.color = UIBuild.Gold;
-                hint.text = "Bỏ qua thời gian xây, nhận thêm quân lương.";
+                hint.text = L.T("Bỏ qua thời gian xây, nhận thêm quân lương.");
             }
         }
     }

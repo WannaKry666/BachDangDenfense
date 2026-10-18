@@ -43,7 +43,7 @@ namespace BachDang.Gameplay
             if (keys.tKey.wasPressedThisFrame)
             {
                 // ForceLowTide() đã hết tác dụng từ khi triều chỉ dập dềnh giữa
-                // idleFloor (0.55) và 1: nó đưa nước về 0.55, vẫn TRÊN ngưỡng cọc
+                // idleFloor (0.65) và 1: nó đưa nước về 0.65, vẫn TRÊN ngưỡng cọc
                 // 0.40, nên bãi cọc không thức dậy và phím này im lặng chẳng làm gì.
                 // Thứ cần thử bây giờ là Nước Rút Lớn. Đi qua MatchDirector chứ
                 // không gọi thẳng TideSystem, để trận đổi trạng thái và hạm đội

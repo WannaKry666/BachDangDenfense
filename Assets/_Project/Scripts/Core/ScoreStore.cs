@@ -18,10 +18,20 @@ namespace BachDang.Core
     /// </summary>
     public static class ScoreStore
     {
-        const string BestFlagsKey = "BachDang.BestFlags";
-        const string FurthestWaveKey = "BachDang.FurthestWave";
+        const string BestFlagsBase = "BachDang.BestFlags";
+        const string FurthestWaveBase = "BachDang.FurthestWave";
+
+        // Kỷ lục tách theo độ khó: thắng 20/20 ở mức Dễ không được đè lên kỷ
+        // lục mức Khó. Mức Thường giữ nguyên khoá cũ để kỷ lục có từ trước khi
+        // có độ khó không bị mất.
+        static string BestFlagsKey => Keyed(BestFlagsBase, DifficultySettings.Current);
+        static string FurthestWaveKey => Keyed(FurthestWaveBase, DifficultySettings.Current);
+
+        static string Keyed(string key, Difficulty d) =>
+            d == Difficulty.Normal ? key : key + "." + d;
         const string WaveCountKey = "BachDang.WaveCount";
         const string StartingFlagsKey = "BachDang.StartingFlags";
+        const string TutorialDoneKey = "BachDang.TutorialDone";
 
         // Mặc định khớp trận hiện tại, cho lần mở menu đầu tiên khi chưa ván
         // nào ghi số thật xuống.
@@ -65,11 +75,44 @@ namespace BachDang.Core
             PlayerPrefs.Save();
         }
 
+        /// <summary>
+        /// Sao cho một ván thắng, theo tỷ lệ cờ còn giữ: từ 80% là ba sao, từ
+        /// 50% là hai, còn lại một. Thua là không sao. Game chỉ có một màn, nên
+        /// sao là thứ giữ người chơi quay lại đánh cho đẹp hơn.
+        /// </summary>
+        public static int StarsFor(bool won, int flagsLeft, int startingFlags)
+        {
+            if (!won || flagsLeft <= 0) return 0;
+            float ratio = flagsLeft / (float)Mathf.Max(1, startingFlags);
+            return ratio >= 0.8f ? 3 : ratio >= 0.5f ? 2 : 1;
+        }
+
+        /// <summary>Số sao tốt nhất từng đạt.</summary>
+        public static int BestStars => StarsFor(HasWon, BestFlags, StartingFlags);
+
+        /// <summary>Đã đi hết hướng dẫn một lần — ván sau không bắt đọc lại.</summary>
+        public static bool TutorialDone => PlayerPrefs.GetInt(TutorialDoneKey, 0) == 1;
+
+        public static void MarkTutorialDone()
+        {
+            PlayerPrefs.SetInt(TutorialDoneKey, 1);
+            PlayerPrefs.Save();
+        }
+
+        /// <summary>Kỷ lục vừa bị xoá — dòng kỷ lục đang hiện trên menu phải vẽ lại.</summary>
+        public static event System.Action Cleared;
+
+        /// <summary>Xoá kỷ lục mọi độ khó, và bật lại hướng dẫn cho ván sau.</summary>
         public static void Clear()
         {
-            PlayerPrefs.DeleteKey(BestFlagsKey);
-            PlayerPrefs.DeleteKey(FurthestWaveKey);
+            foreach (Difficulty d in System.Enum.GetValues(typeof(Difficulty)))
+            {
+                PlayerPrefs.DeleteKey(Keyed(BestFlagsBase, d));
+                PlayerPrefs.DeleteKey(Keyed(FurthestWaveBase, d));
+            }
+            PlayerPrefs.DeleteKey(TutorialDoneKey);
             PlayerPrefs.Save();
+            Cleared?.Invoke();
         }
     }
 }

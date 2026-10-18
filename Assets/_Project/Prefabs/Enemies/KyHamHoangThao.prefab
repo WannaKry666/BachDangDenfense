@@ -907,6 +907,7 @@ MonoBehaviour:
   data: {fileID: 0}
   sternSlotMinLength: 3.5
   meleeInterval: 1
+  turnAroundSpeed: 90
 --- !u!114 &4602215724135209596
 MonoBehaviour:
   m_ObjectHideFlags: 0
@@ -921,7 +922,7 @@ MonoBehaviour:
   m_EditorClassIdentifier: BachDang.Gameplay::BachDang.Gameplay.ShipGunner
   damage: 12
   fireRate: 0.5
-  rangeInCells: 4
+  rangeInCells: 5
 --- !u!114 &3722389184049133835
 MonoBehaviour:
   m_ObjectHideFlags: 0
@@ -940,6 +941,7 @@ MonoBehaviour:
   frontlineDamageScale: 0.15
   retreatSpeed: 2.4
   stakeVulnerability: 3
+  pinnable: 1
 --- !u!114 &9020023396803189126
 MonoBehaviour:
   m_ObjectHideFlags: 0

@@ -13,8 +13,8 @@ MonoBehaviour:
   m_Name: Enemy_ThuyenChien
   m_EditorClassIdentifier: BachDang.Gameplay::BachDang.Gameplay.EnemyData
   displayName: "Thuy\u1EC1n chi\u1EBFn"
-  maxHealth: 180
-  armor: 10
+  maxHealth: 160
+  armor: 6
   fireResistance: 0
   speed: 3
   draft: 0.16
@@ -22,7 +22,7 @@ MonoBehaviour:
   meleeDps: 10
   volleyDamage: 6
   volleyRate: 0.8
-  volleyRangeInCells: 3.5
-  bounty: 15
+  volleyRangeInCells: 4
+  bounty: 12
   flagCost: 2
   prefab: {fileID: 1343570773262951017, guid: ddc3c6293fe69fb44af51c8bcc7bceb1, type: 3}

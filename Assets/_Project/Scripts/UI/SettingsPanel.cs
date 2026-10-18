@@ -7,7 +7,7 @@ using UnityEngine.UI;
 namespace BachDang.UI
 {
     /// <summary>
-    /// Bảng cài đặt: âm lượng, hai tuỳ chọn camera và mức đồ hoạ.
+    /// Bảng cài đặt: âm lượng, hai tuỳ chọn camera, mức đồ hoạ và xoá kỷ lục.
     ///
     /// Dựng bằng code lúc chạy, và MỌI nút đều nhân bản từ một nút có sẵn
     /// trong cảnh. Nhờ vậy bảng mặc đúng kiểu chữ, màu nền, màu khi rê chuột
@@ -19,6 +19,8 @@ namespace BachDang.UI
     public static class SettingsPanel
     {
         const float VolumeStep = 0.1f;
+        const float RowStep = 56f;     // giữa hai dòng trong một nhóm
+        const float GroupStep = 68f;   // giữa hai nhóm (âm thanh · camera · màn hình)
 
         static GameObject root;
         static Button template;
@@ -36,7 +38,7 @@ namespace BachDang.UI
         /// </summary>
         public static Button Attach(Button at, float spacing, RectTransform growPanel)
         {
-            var button = AttachButton(at, spacing, growPanel, "Nut Cai Dat", "Cài đặt");
+            var button = AttachButton(at, spacing, growPanel, "Nut Cai Dat", Core.L.T("Cài đặt"));
             if (button != null) button.onClick.AddListener(() => Open(at));
             return button;
         }
@@ -53,6 +55,7 @@ namespace BachDang.UI
             var button = UnityEngine.Object.Instantiate(at, at.transform.parent);
             button.name = name;
             button.onClick = new Button.ButtonClickedEvent();
+            UIBuild.ClickSound(button);
             SetLabel(button, label);
 
             var rect = (RectTransform)button.transform;
@@ -121,7 +124,7 @@ namespace BachDang.UI
             var box = new GameObject("Khung", typeof(RectTransform), typeof(Image));
             var boxRect = (RectTransform)box.transform;
             boxRect.SetParent(rootRect, false);
-            boxRect.sizeDelta = new Vector2(620f, 560f);
+            boxRect.sizeDelta = new Vector2(620f, 960f);
             box.GetComponent<Image>().color = new Color(0.10f, 0.11f, 0.12f, 1f);
             var skin = UISkin.Current;
             if (skin != null && skin.panel != null)
@@ -132,32 +135,69 @@ namespace BachDang.UI
                 UISkin.Dress(boxImage, skin.panel, skin.panelBorderScale);
             }
 
-            var title = NewText(boxRect, "CÀI ĐẶT", 36, TextAnchor.MiddleCenter);
-            Place(title.rectTransform, new Vector2(0f, 240f), new Vector2(560f, 50f));
+            var title = NewText(boxRect, Core.L.T("CÀI ĐẶT"), 36, TextAnchor.MiddleCenter);
+            Place(title.rectTransform, new Vector2(0f, 432f), new Vector2(560f, 50f));
 
-            float y = 165f;
-            var master = VolumeRow(boxRect, "Âm lượng tổng", y,
+            float y = 368f;
+            var master = VolumeRow(boxRect, Core.L.T("Âm lượng tổng"), y,
                 () => GameAudio.MasterVolume, v => GameAudio.MasterVolume = v);
-            y -= 62f;
-            var music = VolumeRow(boxRect, "Nhạc", y,
+            y -= RowStep;
+            var music = VolumeRow(boxRect, Core.L.T("Nhạc"), y,
                 () => GameAudio.MusicVolume, v => GameAudio.MusicVolume = v);
-            y -= 62f;
-            var sfx = VolumeRow(boxRect, "Hiệu ứng", y,
+            y -= RowStep;
+            var sfx = VolumeRow(boxRect, Core.L.T("Hiệu ứng"), y,
                 () => GameAudio.SfxVolume, v => GameAudio.SfxVolume = v);
-            y -= 76f;
-            var edge = ToggleRow(boxRect, "Lia camera khi chạm mép màn hình", y,
+            y -= RowStep;
+            var ambient = VolumeRow(boxRect, Core.L.T("Âm nền"), y,
+                () => GameAudio.AmbientVolume, v => GameAudio.AmbientVolume = v);
+            y -= GroupStep;
+            var edge = ToggleRow(boxRect, Core.L.T("Lia camera khi chạm mép màn hình"), y,
                 () => GameSettings.EdgePan, GameSettings.SetEdgePan);
-            y -= 62f;
-            var invert = ToggleRow(boxRect, "Đảo trục ngẩng / cúi camera", y,
+            y -= RowStep;
+            var invert = ToggleRow(boxRect, Core.L.T("Đảo trục ngẩng / cúi camera"), y,
                 () => GameSettings.InvertPitch, GameSettings.SetInvertPitch);
-            y -= 62f;
-            var lowGfx = ToggleRow(boxRect, "Đồ hoạ nhẹ (máy yếu)", y,
+            y -= RowStep;
+            var lowGfx = ToggleRow(boxRect, Core.L.T("Đồ hoạ nhẹ (máy yếu)"), y,
                 () => GameSettings.LowGraphics, GameSettings.SetLowGraphics);
 
-            var done = MakeButton(boxRect, "Xong", new Vector2(0f, -235f), new Vector2(220f, 54f), 24);
+            y -= GroupStep;
+            var language = CycleRow(boxRect, Core.L.T("Ngôn ngữ"), y,
+                () => ((int)Core.L.Current, 2),
+                i => ChangeLanguage((Core.Language)i),
+                i => Core.L.LanguageLabel((Core.Language)i));
+            y -= RowStep;
+            var resolution = CycleRow(boxRect, Core.L.T("Độ phân giải"), y,
+                () =>
+                {
+                    var all = GameSettings.Resolutions();
+                    int i = Array.IndexOf(all, new Vector2Int(Screen.width, Screen.height));
+                    return (Math.Max(0, i), all.Length);
+                },
+                i => { var all = GameSettings.Resolutions(); GameSettings.SetResolution(all[i]); },
+                i => { var all = GameSettings.Resolutions(); return all[i].x + " × " + all[i].y; });
+            y -= RowStep;
+            var display = CycleRow(boxRect, Core.L.T("Hiển thị"), y,
+                () => (Math.Max(0, Array.IndexOf(GameSettings.DisplayModes, Screen.fullScreenMode)),
+                       GameSettings.DisplayModes.Length),
+                i => GameSettings.SetDisplayMode(GameSettings.DisplayModes[i]),
+                i => GameSettings.DisplayModeLabel(GameSettings.DisplayModes[i]));
+            y -= RowStep;
+            var quality = CycleRow(boxRect, Core.L.T("Chất lượng"), y,
+                () => (QualitySettings.GetQualityLevel(), QualitySettings.names.Length),
+                GameSettings.SetQuality,
+                GameSettings.QualityLabel);
+
+            y -= GroupStep;
+            var clearRecord = ClearRecordButton(boxRect, y);
+
+            var done = MakeButton(boxRect, Core.L.T("Xong"), new Vector2(0f, -380f), new Vector2(220f, 54f), 24);
             done.onClick.AddListener(Close);
 
-            refresh = () => { master(); music(); sfx(); edge(); invert(); lowGfx(); };
+            refresh = () =>
+            {
+                master(); music(); sfx(); ambient(); edge(); invert(); lowGfx();
+                language(); resolution(); display(); quality(); clearRecord();
+            };
             root.SetActive(false);
         }
 
@@ -190,9 +230,87 @@ namespace BachDang.UI
             Place(name.rectTransform, new Vector2(-90f, y), new Vector2(360f, 44f));
 
             var toggle = MakeButton(parent, "", new Vector2(200f, y), new Vector2(130f, 44f), 22);
-            Action redraw = () => SetLabel(toggle, get() ? "BẬT" : "TẮT");
+            Action redraw = () => SetLabel(toggle, get() ? Core.L.T("BẬT") : Core.L.T("TẮT"));
             toggle.onClick.AddListener(() => { set(!get()); redraw(); });
             return redraw;
+        }
+
+        /// <summary>
+        /// Đổi ngôn ngữ. Chữ trên màn hình đã dựng sẵn bằng ngôn ngữ cũ, nên ở
+        /// menu chính thì nạp lại cảnh cho mọi thứ dựng lại bằng ngôn ngữ mới.
+        /// Giữa trận thì không nạp lại (sẽ mất ván) — áp dụng từ lần nạp cảnh sau.
+        /// </summary>
+        static void ChangeLanguage(Core.Language language)
+        {
+            if (Core.L.Current == language) return;
+            Core.L.Current = language;
+            if (MatchDirector.Instance != null) return;
+
+            Close();
+            root = null;
+            UnityEngine.SceneManagement.SceneManager.LoadScene(
+                UnityEngine.SceneManagement.SceneManager.GetActiveScene().buildIndex);
+        }
+
+        /// <summary>
+        /// Một dòng "tên ....  [lùi] giá trị [tới]" xoay vòng qua một danh sách.
+        /// <paramref name="get"/> trả về (chỉ số đang chọn, số lựa chọn).
+        /// Trả về hàm vẽ lại giá trị.
+        ///
+        /// Đổi độ phân giải / chế độ cửa sổ chỉ có hiệu lực ở khung hình sau,
+        /// nên nhãn hiện lựa chọn vừa bấm chứ không đọc lại Screen ngay.
+        /// </summary>
+        static Action CycleRow(RectTransform parent, string label, float y,
+                               Func<(int index, int count)> get, Action<int> set, Func<int, string> describe)
+        {
+            var name = NewText(parent, label, 22, TextAnchor.MiddleLeft);
+            Place(name.rectTransform, new Vector2(-160f, y), new Vector2(220f, 44f));
+
+            var value = NewText(parent, "", 20, TextAnchor.MiddleCenter);
+            Place(value.rectTransform, new Vector2(112f, y), new Vector2(200f, 44f));
+
+            int shown = 0;
+            Action redraw = () =>
+            {
+                var (index, count) = get();
+                shown = count > 0 ? Mathf.Clamp(index, 0, count - 1) : 0;
+                value.text = count > 0 ? describe(shown) : "—";
+            };
+
+            void Move(int delta)
+            {
+                var (_, count) = get();
+                if (count <= 0) return;
+                shown = (shown + delta + count) % count;
+                set(shown);
+                value.text = describe(shown);
+            }
+
+            var prev = MakeButton(parent, "<", new Vector2(-20f, y), new Vector2(52f, 44f), 26);
+            prev.onClick.AddListener(() => Move(-1));
+            var next = MakeButton(parent, ">", new Vector2(245f, y), new Vector2(52f, 44f), 26);
+            next.onClick.AddListener(() => Move(1));
+
+            return redraw;
+        }
+
+        /// <summary>
+        /// Nút xoá kỷ lục. Bấm hai lần mới xoá — một cú bấm nhầm không được
+        /// phép xoá sạch công sức nhiều ván. Trả về hàm đưa nút về trạng thái đầu.
+        /// </summary>
+        static Action ClearRecordButton(RectTransform parent, float y)
+        {
+            var button = MakeButton(parent, "", new Vector2(0f, y), new Vector2(320f, 48f), 22);
+            bool armed = false;
+            Action reset = () => { armed = false; SetLabel(button, Core.L.T("Xoá kỷ lục")); };
+            button.onClick.AddListener(() =>
+            {
+                if (!armed) { armed = true; SetLabel(button, Core.L.T("Bấm lần nữa để xoá")); return; }
+                Core.ScoreStore.Clear();
+                armed = false;
+                SetLabel(button, Core.L.T("Đã xoá kỷ lục"));
+            });
+            return reset;
         }
 
         static float Step(float current, float delta) =>
@@ -203,6 +321,7 @@ namespace BachDang.UI
             var button = UnityEngine.Object.Instantiate(template, parent);
             button.name = "Nut " + label;
             button.onClick = new Button.ButtonClickedEvent();
+            UIBuild.ClickSound(button);
             Place((RectTransform)button.transform, pos, size);
 
             var text = button.GetComponentInChildren<TMP_Text>(true);

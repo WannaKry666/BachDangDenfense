@@ -16,7 +16,7 @@ MonoBehaviour:
   startPhase: 0
   idleFloor: 0.65
   greatEbbFall: 8
-  greatEbbHold: 45
+  greatEbbHold: 28
   stakeThreshold: 0.4
   highThreshold: 0.85
   waterYAtLow: -1.9

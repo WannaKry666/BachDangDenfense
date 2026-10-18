@@ -19,11 +19,11 @@ namespace BachDang.EditorTools.Environment
 
         public static readonly Site[] Sites =
         {
-            new Site { name = "Trai Dai Viet (Quang Yen)", kind = Kind.Camp, centre = new Vector2(74, 70), radius = 13, facingDeg = 0 },
-            new Site { name = "Trai tien tieu (bo Bac)", kind = Kind.Camp, centre = new Vector2(20, 67), radius = 9, facingDeg = 10 },
+            new Site { name = "Trai Dai Viet (Quang Yen)", kind = Kind.Camp, centre = new Vector2(74, 84), radius = 13, facingDeg = 0 },
+            new Site { name = "Trai tien tieu (bo Bac)", kind = Kind.Camp, centre = new Vector2(20, 80), radius = 9, facingDeg = 10 },
             new Site { name = "Lang Thuy Nguyen", kind = Kind.Village, centre = new Vector2(-28, -16), radius = 15, facingDeg = 20 },
             new Site { name = "Xom thuong nguon", kind = Kind.Village, centre = new Vector2(-70, 58), radius = 12, facingDeg = 200 },
-            new Site { name = "Lang bo Nam", kind = Kind.Village, centre = new Vector2(46, -24), radius = 12, facingDeg = 0 },
+            new Site { name = "Lang bo Nam", kind = Kind.Village, centre = new Vector2(46, -38), radius = 12, facingDeg = 0 },
         };
 
         /// <summary>Có nằm trong khoảng trống của một điểm không (cây gỗ tránh).</summary>

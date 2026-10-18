@@ -66,6 +66,9 @@ namespace BachDang.UI
             "Nhấn Space để tạm dừng mà vẫn xây được. Nhấn G để gọi đợt sớm và nhận thêm quân lương."
         };
 
+        const float MenuStep = 84f;   // khoảng cách giữa hai nút menu
+        const float MenuLift = 60f;   // đẩy cả khối menu lên cho vừa sáu nút
+
         enum Phase { Title, Menu, Loading }
         Phase phase = Phase.Title;
         float phaseTime;
@@ -77,29 +80,93 @@ namespace BachDang.UI
 
             if (playButton != null) playButton.onClick.AddListener(Play);
             if (quitButton != null) quitButton.onClick.AddListener(Quit);
+            UIBuild.ClickSound(playButton);
+            UIBuild.ClickSound(quitButton);
 
             // Nút cài đặt chen giữa "Bắt đầu" và "Thoát", cách đều như hai nút kia.
             if (playButton != null && quitButton != null)
             {
                 float gap = ((RectTransform)playButton.transform).anchoredPosition.y
                           - ((RectTransform)quitButton.transform).anchoredPosition.y;
-                float step = Mathf.Abs(gap) > 1f ? Mathf.Abs(gap) : 70f;
+                // Sáu nút với nấc gốc thì dòng kỷ lục rơi khỏi đáy màn hình — khép
+                // nấc lại (nút cao 78) và đẩy cả khối lên một chút.
+                float step = Mathf.Abs(gap) > 1f ? Mathf.Min(Mathf.Abs(gap), MenuStep) : 70f;
+                var quitRect = (RectTransform)quitButton.transform;
+                float quitBefore = quitRect.anchoredPosition.y;
+                quitRect.anchoredPosition = new Vector2(quitRect.anchoredPosition.x,
+                    ((RectTransform)playButton.transform).anchoredPosition.y - step);
+                float quitStart = quitRect.anchoredPosition.y;
+
+                // Mỗi nút mới vào chỗ "Thoát" rồi đẩy nó xuống một nấc, nên thứ tự
+                // gọi là thứ tự hiện: Bắt đầu · Độ khó · Cài đặt · Điều khiển · Giới thiệu · Thoát.
+                AttachDifficulty(step);
                 SettingsPanel.Attach(quitButton, step, null);
-                // "Điều khiển" chen tiếp sau "Cài đặt": Bắt đầu · Cài đặt · Điều khiển · Thoát.
                 ControlsPanel.Attach(quitButton, step, null);
+                CreditsPanel.Attach(quitButton, step, null);
+
+                // Dòng kỷ lục (và biểu tượng cờ) đặt sẵn trong cảnh, canh theo bố
+                // cục cũ bốn nút: "Thoát" bị đẩy hai nấc gốc khỏi chỗ đặt trong cảnh.
+                // Dời chúng theo đúng quãng chênh giữa vị trí "Thoát" cũ và mới.
+                float oldQuit = quitBefore - 2f * Mathf.Abs(gap);
+                float moved = quitRect.anchoredPosition.y - oldQuit;
+                foreach (Transform child in quitRect.parent)
+                {
+                    if (child.GetComponent<Button>() != null) continue;
+                    var r = (RectTransform)child;
+                    if (r.anchoredPosition.y < quitStart) r.anchoredPosition += new Vector2(0f, moved);
+                }
+
+                if (menuGroup != null)
+                    ((RectTransform)menuGroup.transform).anchoredPosition += new Vector2(0f, MenuLift);
             }
 
-            if (bestText != null)
-                bestText.text = ScoreStore.HasWon
-                    ? "Kỷ lục: thắng với " + ScoreStore.BestFlags + "/" + ScoreStore.StartingFlags + " lá cờ"
-                    : ScoreStore.FurthestWave > 0
-                        ? "Đợt xa nhất: " + ScoreStore.FurthestWave + "/" + ScoreStore.WaveCount + " — chưa thắng lần nào"
-                        : "Chưa chơi lần nào";
+            ShowBest();
+            ScoreStore.Cleared += ShowBest;
 
             if (menuGroup != null) menuHome = ((RectTransform)menuGroup.transform).anchoredPosition;
             SetGroup(titleGroup, 0f, false);
             SetGroup(menuGroup, 0f, false);
             SetGroup(loadingGroup, 0f, false);
+        }
+
+        void OnDestroy() => ScoreStore.Cleared -= ShowBest;
+
+        /// <summary>
+        /// Nút "Độ khó: Thường" — bấm để xoay vòng Dễ → Thường → Khó. Một nút
+        /// xoay vòng thay cho một bảng chọn riêng: ba lựa chọn thì không đáng
+        /// thêm một màn hình, và người chơi thấy ngay mức đang chọn trên menu.
+        /// Kỷ lục bên dưới đổi theo, vì mỗi độ khó giữ kỷ lục riêng.
+        /// </summary>
+        void AttachDifficulty(float step)
+        {
+            var button = SettingsPanel.AttachButton(quitButton, step, null, "Nut Do Kho", "");
+            if (button == null) return;
+
+            var label = button.GetComponentInChildren<TMP_Text>(true);
+            void Redraw()
+            {
+                if (label != null) label.text = L.F("Độ khó: {0}", DifficultySettings.Label(DifficultySettings.Current));
+            }
+
+            button.onClick.AddListener(() =>
+            {
+                DifficultySettings.Current = (Difficulty)(((int)DifficultySettings.Current + 1) % 3);
+                Redraw();
+                ShowBest();
+            });
+            Redraw();
+        }
+
+        void ShowBest()
+        {
+            if (bestText == null) return;
+            string level = "(" + DifficultySettings.Label(DifficultySettings.Current) + ") ";
+            bestText.text = level + (ScoreStore.HasWon
+                ? L.F("Kỷ lục: thắng với {0}/{1} lá cờ · {2}/3 sao",
+                      ScoreStore.BestFlags, ScoreStore.StartingFlags, ScoreStore.BestStars)
+                : ScoreStore.FurthestWave > 0
+                    ? L.F("Đợt xa nhất: {0}/{1} — chưa thắng lần nào", ScoreStore.FurthestWave, ScoreStore.WaveCount)
+                    : L.T("Chưa chơi lần nào"));
         }
 
         static void SetGroup(CanvasGroup g, float alpha, bool interactive)
@@ -179,7 +246,7 @@ namespace BachDang.UI
         {
             phase = Phase.Loading;
             SetGroup(menuGroup, menuGroup != null ? menuGroup.alpha : 0f, false);
-            if (loadingTip != null) loadingTip.text = Tips[Random.Range(0, Tips.Length)];
+            if (loadingTip != null) loadingTip.text = L.T(Tips[Random.Range(0, Tips.Length)]);
             SetFill(0f);
 
             // Màn mực phủ lên trước, rồi mới bắt đầu nạp — khung hình đầu tiên của

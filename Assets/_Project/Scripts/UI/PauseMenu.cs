@@ -10,7 +10,7 @@ namespace BachDang.UI
     /// Menu tạm dừng: tiếp tục, chơi lại, về menu chính.
     ///
     /// Phím Esc đã có hai chỗ dùng trước nó — bỏ chọn tháp đang cầm, và đóng
-    /// bảng thông tin công trình. Esc phải huỷ THỨ CỤ THỂ NHẤT trước; mở menu
+    /// vòng nút công trình. Esc phải huỷ THỨ CỤ THỂ NHẤT trước; mở menu
     /// là việc cuối cùng khi không còn gì để huỷ. Người chơi đang rê bóng mờ
     /// mà bấm Esc lại nhảy ra menu thì lần sau họ không dám bấm Esc nữa.
     ///
@@ -48,6 +48,9 @@ namespace BachDang.UI
             if (resumeButton != null) resumeButton.onClick.AddListener(Resume);
             if (restartButton != null) restartButton.onClick.AddListener(Restart);
             if (menuButton != null) menuButton.onClick.AddListener(ToMenu);
+            UIBuild.ClickSound(resumeButton);
+            UIBuild.ClickSound(restartButton);
+            UIBuild.ClickSound(menuButton);
 
             if (menuButton != null)
             {
@@ -57,13 +60,30 @@ namespace BachDang.UI
             }
 
             if (panel != null) panel.gameObject.SetActive(false);
+
+            Core.ScoreStore.Cleared += ShowBest;
+        }
+
+        void OnDestroy() => Core.ScoreStore.Cleared -= ShowBest;
+
+        void ShowBest()
+        {
+            if (bestText != null) bestText.text = BestLine();
         }
 
         void Update()
         {
             var keys = Keyboard.current;
             if (keys == null || !keys.escapeKey.wasPressedThisFrame) return;
+            Escape();
+        }
 
+        /// <summary>
+        /// Làm đúng việc phím Esc làm với menu — để nút "Esc" trên HUD gọi chung,
+        /// người chơi chỉ dùng chuột vẫn mở / đóng được menu tạm dừng.
+        /// </summary>
+        public void Escape()
+        {
             // Bảng điều khiển nằm trên cùng: Esc thuộc về nó (nó tự đóng).
             if (ControlsPanel.IsOpen || ControlsPanel.ClosedFrame == Time.frameCount) return;
 
@@ -75,6 +95,7 @@ namespace BachDang.UI
             // Esc phải huỷ thứ CỤ THỂ NHẤT trước; mở menu là việc cuối cùng.
             if (BachDang.Gameplay.PointerArbiter.MenuOpen) return;
             if (BuildRing.EscapeConsumedFrame == Time.frameCount) return;
+            if (BachDang.Gameplay.CommanderAbilities.EscapeConsumedFrame == Time.frameCount) return;
             if (inspector != null && inspector.IsBusy) return;
 
             Pause();
@@ -84,7 +105,7 @@ namespace BachDang.UI
         {
             paused = true;
             if (panel != null) panel.gameObject.SetActive(true);
-            if (bestText != null) bestText.text = BestLine();
+            ShowBest();
 
             // Đè 0 lên trên; tốc độ người chơi chọn vẫn nằm nguyên trong GameSpeed.
             Time.timeScale = 0f;
@@ -114,7 +135,7 @@ namespace BachDang.UI
 
         static string BestLine() =>
             Core.ScoreStore.HasWon
-                ? "Kỷ lục: thắng với " + Core.ScoreStore.BestFlags + " lá cờ"
-                : "Chưa thắng lần nào · đợt xa nhất " + Core.ScoreStore.FurthestWave;
+                ? Core.L.F("Kỷ lục: thắng với {0} lá cờ", Core.ScoreStore.BestFlags)
+                : Core.L.F("Chưa thắng lần nào · đợt xa nhất {0}", Core.ScoreStore.FurthestWave);
     }
 }

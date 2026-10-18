@@ -1,3 +1,4 @@
+using BachDang.Core;
 using TMPro;
 using UnityEngine;
 using UnityEngine.InputSystem;
@@ -35,7 +36,7 @@ namespace BachDang.UI
             }),
             ("XÂY DỰNG", new[]
             {
-                ("Thanh xây góc dưới trái", "Chọn loại công trình — ô đặt được sẽ sáng lên"),
+                ("Thanh xây góc dưới phải", "Chọn loại công trình — ô đặt được sẽ sáng lên"),
                 ("Chuột trái lên ô sáng", "Dựng công trình"),
                 ("Chuột phải / Esc", "Thôi cầm công trình"),
                 ("Bấm vào công trình", "Xem chỉ số, nâng cấp, bán"),
@@ -46,7 +47,7 @@ namespace BachDang.UI
                 ("Bấm Ngô Quyền, rồi bấm chỗ đến", "Điều Ngô Quyền — tháp gần ông bắn nhanh hơn"),
                 ("Bấm thuyền quân ta, rồi bấm chỗ đến", "Điều cả nhóm thuyền của một doanh trại"),
                 ("Chuột phải / Esc", "Bỏ chọn"),
-                ("1 – 5", "Ra quân lệnh (tốn uy tín, trong tầm soái kỳ)"),
+                ("1 – 2", "Ra quân lệnh (có hồi chiêu, trong tầm soái kỳ)"),
             }),
             ("TRẬN ĐÁNH", new[]
             {
@@ -102,7 +103,7 @@ namespace BachDang.UI
         /// <summary>Thêm nút "Điều khiển" vào một menu — cùng cách SettingsPanel.Attach thêm nút "Cài đặt".</summary>
         public static Button Attach(Button at, float spacing, RectTransform growPanel)
         {
-            var button = SettingsPanel.AttachButton(at, spacing, growPanel, "Nut Dieu Khien", "Điều khiển");
+            var button = SettingsPanel.AttachButton(at, spacing, growPanel, "Nut Dieu Khien", L.T("Điều khiển"));
             if (button != null) button.onClick.AddListener(() => Open(button.transform));
             return button;
         }
@@ -151,7 +152,7 @@ namespace BachDang.UI
                 ink.raycastTarget = false;
             }
             var title = UIBuild.Label(head, "Chu", 44, TextAnchor.MiddleCenter);
-            title.text = "ĐIỀU KHIỂN";
+            title.text = L.T("ĐIỀU KHIỂN");
             title.fontStyle = FontStyles.Bold;
             title.characterSpacing = 8f;
             title.color = UIBuild.Gold;
@@ -166,7 +167,7 @@ namespace BachDang.UI
                 UIBuild.Anchor(section, new Vector2(0.5f, 1f), new Vector2(0.5f, 1f), new Vector2(x, y), new Vector2(colWidth, 300f));
 
                 var header = UIBuild.Label(section, "Nhom", 28, TextAnchor.UpperLeft);
-                header.text = Sections[s].title;
+                header.text = L.T(Sections[s].title);
                 header.fontStyle = FontStyles.Bold;
                 header.characterSpacing = 6f;
                 header.color = UIBuild.Gold;
@@ -185,7 +186,7 @@ namespace BachDang.UI
                     var keyRect = UIBuild.Rect("Phim " + r, section);
                     UIBuild.Anchor(keyRect, new Vector2(0f, 1f), new Vector2(0f, 1f), new Vector2(0f, ry), new Vector2(350f, rowHeight));
                     var key = UIBuild.Label(keyRect, "Chu", 21, TextAnchor.MiddleLeft);
-                    key.text = rows[r].key;
+                    key.text = L.T(rows[r].key);
                     key.fontStyle = FontStyles.Bold;
                     key.color = new Color(1f, 0.86f, 0.55f);
                     key.textWrappingMode = TextWrappingModes.Normal;
@@ -196,7 +197,7 @@ namespace BachDang.UI
                     var whatRect = UIBuild.Rect("Mo Ta " + r, section);
                     UIBuild.Anchor(whatRect, new Vector2(0f, 1f), new Vector2(0f, 1f), new Vector2(366f, ry), new Vector2(colWidth - 366f, rowHeight));
                     var what = UIBuild.Label(whatRect, "Chu", 21, TextAnchor.MiddleLeft);
-                    what.text = rows[r].what;
+                    what.text = L.T(rows[r].what);
                     what.color = UIBuild.Parchment;
                     what.enableAutoSizing = true;
                     what.fontSizeMin = 15f;
@@ -205,7 +206,7 @@ namespace BachDang.UI
             }
 
             // Nút Đóng.
-            var close = UIBuild.Button(box, "Nut Dong", "Đóng  (Esc)", 26, out _, out _,
+            var close = UIBuild.Button(box, "Nut Dong", L.T("Đóng  (Esc)"), 26, out _, out _,
                                        skin != null ? skin.button : null, skin != null ? skin.buttonBorderScale : 4f);
             UIBuild.Anchor((RectTransform)close.transform, new Vector2(0.5f, 0f), new Vector2(0.5f, 0f),
                            new Vector2(0f, 40f), new Vector2(280f, 64f));

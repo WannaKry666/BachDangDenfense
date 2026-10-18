@@ -18,13 +18,13 @@ MonoBehaviour:
     ch\u1EADm, th\u01B0\u1EDDng tr\u01B0\u1EE3t thuy\u1EC1n nh\u1ECF nhanh. Ch\u1EC9
     \u0111\u1EB7t \u0111\u01B0\u1EE3c tr\xEAn g\xF2 cao."
   kind: 3
-  cost: 130
+  cost: 175
   sellRefund: 0.7
-  damage: 60
+  damage: 50
   damageType: 3
-  fireRate: 0.35
-  rangeInCells: 12
-  splashRadiusInCells: 2.5
+  fireRate: 0.3
+  rangeInCells: 9
+  splashRadiusInCells: 2
   ballistic: 1
   projectileSpeed: 14
   burnDamagePerSecond: 0
@@ -32,7 +32,7 @@ MonoBehaviour:
   upgrades:
   - label: "\u0110\xE1 n\u1EB7ng"
     cost: 120
-    damageBonus: 45
+    damageBonus: 30
     fireRateBonus: 0
     rangeBonus: 0
     becomes: 
@@ -44,8 +44,8 @@ MonoBehaviour:
   - label: "\u0110\xF2n b\u1EA9y d\xE0i"
     cost: 200
     damageBonus: 0
-    fireRateBonus: 0.12
-    rangeBonus: 2
+    fireRateBonus: 0.08
+    rangeBonus: 2.5
     becomes: 
     changeDamageType: 0
     damageType: 2

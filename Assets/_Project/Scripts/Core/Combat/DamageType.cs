@@ -10,6 +10,6 @@ namespace BachDang.Core
         Fire,    // Hoả tiễn — thuyền bọc da miễn phần lớn
         Pierce,  // Nỏ liên châu — bỏ qua giáp hoàn toàn
         Impact,  // Cọc Bạch Đằng — va chạm, bỏ qua giáp
-        Melee    // Quân mai phục
+        Melee    // Giáp lá cà — lính trên boong đánh thuyền đang áp mạn
     }
 }

@@ -24,6 +24,7 @@ namespace BachDang.Gameplay
         [Range(0.05f, 1.5f)][SerializeField] float fireKickDecay = 0.35f;
 
         ObjectPool<Projectile> projectiles;
+        System.Action<Projectile> releaseProjectile;   // cache: method group cấp phát delegate mới mỗi phát bắn
         Quaternion aimRotation = Quaternion.identity;
         float fireKick;              // 1 ngay lúc bắn, tắt dần về 0
         Transform poolHolder;
@@ -128,6 +129,7 @@ namespace BachDang.Gameplay
             poolHolder = new GameObject($"{data.displayName} — đạn").transform;
             poolHolder.SetParent(transform, false);
             projectiles = new ObjectPool<Projectile>(data.projectilePrefab, poolHolder, 4);
+            releaseProjectile = projectiles.Release;
         }
 
         /// <summary>Hào quang Ngô Quyền gọi mỗi khung hình; hết hạn thì buff tự tắt.</summary>
@@ -154,8 +156,8 @@ namespace BachDang.Gameplay
                 : null;
 
         /// <summary>
-        /// Áp dụng bậc nâng cấp kế tiếp. Việc trừ quân lương do bên gọi lo —
-        /// hệ thống kinh tế là việc của tuần 3.
+        /// Áp dụng bậc nâng cấp kế tiếp. Việc trừ quân lương do bên gọi lo
+        /// (TowerPlacer.Upgrade hỏi EconomySystem trước).
         /// </summary>
         public bool TryUpgrade()
         {
@@ -225,6 +227,11 @@ namespace BachDang.Gameplay
 
                 if ((enemy.transform.position - transform.position).sqrMagnitude > rangeSqr) continue;
 
+                // Kỳ hạm tháo chạy là mục tiêu số một: tiến độ của nó GIẢM dần khi
+                // rút, nên xếp theo tiến độ thì tháp bỏ mặc nó đúng lúc nó chết được.
+                if (enemy.Flagship != null && enemy.Flagship.IsRetreating && !enemy.Flagship.IsDefeated)
+                    return enemy;
+
                 if (enemy.PathProgress > bestProgress)
                 {
                     bestProgress = enemy.PathProgress;
@@ -277,7 +284,7 @@ namespace BachDang.Gameplay
 
             if (projectiles == null)
             {
-                // Không có đạn thì đánh thẳng — quân mai phục dùng đường này.
+                // Không có prefab đạn thì đánh thẳng vào mục tiêu.
                 target.Health.TakeDamage(shot.Packet);
                 if (shot.CausesBurn)
                     BurningStatus.Apply(target.gameObject,
@@ -291,7 +298,7 @@ namespace BachDang.Gameplay
             if (!data.ballistic)
             {
                 GameAudio.Play(Sfx.BowShot, 0.6f);
-                bullet.Launch(target, shot, projectiles.Release);
+                bullet.Launch(target, shot, releaseProjectile);
                 return;
             }
 
@@ -307,7 +314,7 @@ namespace BachDang.Gameplay
             travel = Vector3.Distance(origin, aim) / data.projectileSpeed;
             aim = target.PredictPosition(travel);
 
-            bullet.LaunchAt(aim, data.SplashRadiusWorld, travel, shot, projectiles.Release);
+            bullet.LaunchAt(aim, data.SplashRadiusWorld, travel, shot, releaseProjectile);
         }
 
         void OnDrawGizmosSelected()

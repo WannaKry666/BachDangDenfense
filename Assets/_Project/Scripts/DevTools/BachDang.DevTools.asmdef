@@ -1,0 +1,15 @@
+{
+    "name": "BachDang.DevTools",
+    "rootNamespace": "BachDang.DevTools",
+    "references": [
+        "BachDang.Core",
+        "BachDang.Gameplay",
+        "Unity.Splines",
+        "Unity.Mathematics"
+    ],
+    "defineConstraints": [
+        "UNITY_EDITOR"
+    ],
+    "autoReferenced": false,
+    "noEngineReferences": false
+}

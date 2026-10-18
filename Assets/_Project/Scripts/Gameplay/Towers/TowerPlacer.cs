@@ -65,6 +65,8 @@ namespace BachDang.Gameplay
 
                 placeable.Initialize(data, pad.Cell);
                 pad.Place(instance, data);
+                GameAudio.Play(Sfx.TowerBuild);
+                BuildPop.Play(instance);
                 return true;
             }
             catch (System.Exception e)
@@ -100,6 +102,8 @@ namespace BachDang.Gameplay
             {
                 target.TryUpgrade();
                 pad.UpgradeLevel = target.UpgradeLevel;
+                GameAudio.Play(Sfx.TowerUpgrade);
+                BuildPop.Play(pad.Occupant);
                 return target;
             }
 
@@ -126,6 +130,8 @@ namespace BachDang.Gameplay
                 pad.Place(instance, data);
                 pad.UpgradeLevel = fresh.UpgradeLevel;
                 Destroy(old);
+                GameAudio.Play(Sfx.TowerUpgrade);
+                BuildPop.Play(instance);
                 return fresh;
             }
             catch (System.Exception e)
@@ -161,6 +167,7 @@ namespace BachDang.Gameplay
             var structure = pad.Occupant;
             pad.Clear();
             if (structure != null) Destroy(structure);
+            GameAudio.Play(Sfx.TowerSell);
 
             return refund;
         }

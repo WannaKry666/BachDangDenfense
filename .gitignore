@@ -41,3 +41,21 @@ Thumbs.db
 # Crash reports
 sysinfo.txt
 crashlytics-build.properties
+
+# Secrets / local config (API keys, tokens, signing keys)
+.mcp.json
+.env
+.env.*
+*.pem
+*.key
+*.p12
+*.pfx
+*.keystore
+*.jks
+.claude/settings.local.json
+
+# Meshy MCP downloads (default output folder)
+meshy_output/
+
+# Local scene/terrain backups (hundreds of MB, never commit)
+/_Backup_*/
