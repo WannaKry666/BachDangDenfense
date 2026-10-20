@@ -100,10 +100,11 @@ namespace BachDang.Gameplay
         [Tooltip("Camera không bao giờ xuống thấp hơn mặt lưới bấy nhiêu đơn vị.")]
         [SerializeField] float minHeight = 4f;
 
-        // Mặc định ôm trọn bản đồ 48×28 ô cỡ 2 đơn vị, thụt vào 4 cho camera
-        // khỏi trôi ra ngoài rìa. Rig trong cảnh có giá trị riêng và nó thắng.
-        [SerializeField] Vector2 boundsMin = new(4f, -6f);
-        [SerializeField] Vector2 boundsMax = new(92f, 62f);
+        // Mặc định kẹp điểm nhìn đúng mép lưới 48×38 ô cỡ 2 đơn vị (gốc lưới ở
+        // z = −10), để không lia ra khoảng trống ngoài bản đồ. Rig trong cảnh
+        // có giá trị riêng và nó thắng.
+        [SerializeField] Vector2 boundsMin = new(0f, -10f);
+        [SerializeField] Vector2 boundsMax = new(96f, 66f);
 
         Camera cam;
 

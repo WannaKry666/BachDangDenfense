@@ -228,7 +228,11 @@ Shader "BachDang/Ground"
 
                 // Pháp tuyến tiếp tuyến -> thế giới. UV lấy theo XZ nên hệ trục
                 // tiếp tuyến gần như cố định: T = +X, B = +Z.
-                float3 t = normalize(float3(1, 0, 0) - nGeo * nGeo.x);
+                // Vách đứng quay ±X (mép lưới vùng chơi ở x=0 / x=96): +X trừ hình
+                // chiếu thành vector 0, normalize ra NaN → chấm đen, và nước khúc xạ
+                // kéo nó thành vệt. Khi đó lấy +Z làm tiếp tuyến.
+                float3 tRaw = float3(1, 0, 0) - nGeo * nGeo.x;
+                float3 t = dot(tRaw, tRaw) > 1e-6 ? normalize(tRaw) : float3(0, 0, 1);
                 float3 b = normalize(cross(nGeo, t));
                 float3 normalWS = normalize(nrm.x * t + nrm.y * b + nrm.z * nGeo);
 

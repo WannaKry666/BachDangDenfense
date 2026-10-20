@@ -230,7 +230,7 @@ namespace BachDang.UI
 
             // Mục tiêu bị phá giữa chừng, hoặc người chơi cầm công trình mới để
             // đặt, thì đóng vòng.
-            if (IsOpen && (pad == null || pad.IsFree || BuildRing.IsOpen)) Close();
+            if (IsOpen && (pad == null || pad.IsFree || BuildRing.IsOpen || OtherSelected)) Close();
 
             if (IsOpen) Refresh();
 
@@ -300,6 +300,12 @@ namespace BachDang.UI
 
         void Open()
         {
+            // Chỉ một thứ được chọn một lúc — xem CommanderSelection.Select.
+            if (commander == null) commander = Object.FindFirstObjectByType<CommanderSelection>();
+            if (commander != null) commander.Deselect();
+            if (allies == null) allies = Object.FindFirstObjectByType<AllySelection>();
+            if (allies != null) allies.Deselect();
+
             anchorWorld = Center(pad);
             popTimer = 0f;
             hoverUpgrade = false;
@@ -308,6 +314,17 @@ namespace BachDang.UI
             root.gameObject.SetActive(true);
             Refresh();
         }
+
+        CommanderSelection commander;
+        AllySelection allies;
+
+        /// <summary>
+        /// Ngô Quyền hay một nhóm thuỷ quân vừa được chọn sau khi vòng mở. Open()
+        /// đã bỏ chọn cả hai, nên còn thấy chọn tức là người chơi vừa chọn lại.
+        /// Hỏi từ phía này vì Gameplay không tham chiếu được UI.
+        /// </summary>
+        bool OtherSelected =>
+            (commander != null && commander.IsSelected) || (allies != null && allies.Selected != null);
 
         void Close()
         {

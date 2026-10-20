@@ -46,8 +46,8 @@ namespace BachDang.UI
             if (endScreen == null) endScreen = Object.FindFirstObjectByType<MatchEndScreen>();
 
             if (resumeButton != null) resumeButton.onClick.AddListener(Resume);
-            if (restartButton != null) restartButton.onClick.AddListener(Restart);
-            if (menuButton != null) menuButton.onClick.AddListener(ToMenu);
+            if (restartButton != null) restartButton.onClick.AddListener(AskRestart);
+            if (menuButton != null) menuButton.onClick.AddListener(AskToMenu);
             UIBuild.ClickSound(resumeButton);
             UIBuild.ClickSound(restartButton);
             UIBuild.ClickSound(menuButton);
@@ -87,7 +87,8 @@ namespace BachDang.UI
             // Bảng điều khiển nằm trên cùng: Esc thuộc về nó (nó tự đóng).
             if (ControlsPanel.IsOpen || ControlsPanel.ClosedFrame == Time.frameCount) return;
 
-            // Esc đóng thứ trên cùng trước: bảng cài đặt nằm đè lên menu tạm dừng.
+            // Esc đóng thứ trên cùng trước: hộp hỏi và bảng cài đặt nằm đè lên menu tạm dừng.
+            if (ConfirmDialog.IsOpen) { ConfirmDialog.Close(); return; }
             if (SettingsPanel.IsOpen) { SettingsPanel.Close(); return; }
             if (paused) { Resume(); return; }
 
@@ -120,11 +121,35 @@ namespace BachDang.UI
             Core.GameSpeed.Apply();
         }
 
+        /// <summary>Chơi lại cũng là bỏ ván đang đánh: hỏi lại như nút về menu.</summary>
+        void AskRestart()
+        {
+            ConfirmDialog.Ask(restartButton,
+                Core.L.T("Chơi lại từ đầu?"),
+                Core.L.T("Trận đang đánh sẽ bị bỏ, mọi tiến trình của ván này sẽ mất."),
+                Core.L.T("Chơi lại"),
+                Core.L.T("Ở lại"),
+                Restart);
+        }
+
         void Restart()
         {
             // Trả tốc độ trước khi nạp: timeScale sống qua chuyển cảnh.
             Core.GameSpeed.Reset();
             SceneManager.LoadScene(SceneManager.GetActiveScene().buildIndex);
+        }
+
+        /// <summary>
+        /// Về menu giữa trận là bỏ ván: hỏi lại trước khi đi, mặc định là ở lại.
+        /// </summary>
+        void AskToMenu()
+        {
+            ConfirmDialog.Ask(menuButton,
+                Core.L.T("Về menu chính?"),
+                Core.L.T("Trận đang đánh sẽ bị bỏ, mọi tiến trình của ván này sẽ mất."),
+                Core.L.T("Về menu"),
+                Core.L.T("Ở lại"),
+                ToMenu);
         }
 
         void ToMenu()

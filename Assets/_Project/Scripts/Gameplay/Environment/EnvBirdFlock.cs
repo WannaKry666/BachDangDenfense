@@ -102,9 +102,12 @@ namespace BachDang.Gameplay.Environment
             bodyMesh.triangles = new[] { 0, 1, 3, 0, 3, 2, 0, 4, 1, 0, 2, 4, 5, 3, 1, 5, 2, 3, 5, 1, 4, 5, 4, 2 };
             bodyMesh.RecalculateNormals(); bodyMesh.RecalculateBounds();
 
+            // Cánh hai mặt phải có đỉnh RIÊNG cho mặt dưới: dùng chung đỉnh thì
+            // RecalculateNormals cộng hai pháp tuyến ngược chiều thành ~0 → cò đen kịt.
             wingMesh = new Mesh { name = "Bird_Wing" };
-            wingMesh.vertices = new[] { new Vector3(0, 0, 0.16f), new Vector3(0, 0, -0.14f), new Vector3(0.75f, 0.02f, -0.1f), new Vector3(0.45f, 0.01f, 0.08f) };
-            wingMesh.triangles = new[] { 0, 3, 1, 3, 2, 1, 0, 1, 3, 3, 1, 2 };
+            var w = new[] { new Vector3(0, 0, 0.16f), new Vector3(0, 0, -0.14f), new Vector3(0.75f, 0.02f, -0.1f), new Vector3(0.45f, 0.01f, 0.08f) };
+            wingMesh.vertices = new[] { w[0], w[1], w[2], w[3], w[0], w[1], w[2], w[3] };
+            wingMesh.triangles = new[] { 0, 3, 1, 3, 2, 1, 4, 5, 7, 7, 5, 6 };
             wingMesh.RecalculateNormals(); wingMesh.RecalculateBounds();
         }
     }

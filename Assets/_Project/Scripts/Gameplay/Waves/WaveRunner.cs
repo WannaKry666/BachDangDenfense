@@ -25,8 +25,9 @@ namespace BachDang.Gameplay
 
         [Tooltip("Mỗi thuyền chạy hết đường biển trong bấy nhiêu giây. Cả đợt được thả " +
                  "SỚM đúng bằng chừng này, nên thuyền vẫn tới cửa sông đúng giây như lịch " +
-                 "— đồng hồ nước rút không đổi. Không nên dài hơn buildTime của đợt 1 (18 s).")]
-        [Min(0f)] [SerializeField] float seaApproachSeconds = 16f;
+                 "— đồng hồ nước rút không đổi. Dài hơn buildTime của đợt 1 (18 s) thì đợt 1 " +
+                 "tới cửa sông trễ phần dư sau khi ra quân. Điểm sinh x = 285 → 18 s.")]
+        [Min(0f)] [SerializeField] float seaApproachSeconds = 18f;
 
         SplineContainer SeaRouteFor(SplineContainer river)
         {
@@ -270,6 +271,11 @@ namespace BachDang.Gameplay
         IEnumerator SpawnSchedule()
         {
             float waveStart = 0f, lead = ApproachLead;
+
+            // Đồng hồ đứng ở 0 lúc chờ lệnh, nên đường biển dài bằng buildTime đợt 1
+            // (launch = 0) sẽ thả đợt 1 ngay khi trận mở. Hạm đội phải chờ ra quân.
+            while (WaitingForPlayer) yield return null;
+
             for (int i = 0; i < waves.Length; i++)
             {
                 var wave = waves[i];

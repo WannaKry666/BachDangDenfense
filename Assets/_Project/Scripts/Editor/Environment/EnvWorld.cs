@@ -490,26 +490,69 @@ namespace BachDang.EditorTools.Environment
             return new Vector3(l - r, 2f, d - u).normalized;
         }
 
-        /// <summary>Mặt nước mở rộng: hình vuông lớn khoét lỗ đúng vùng mặt nước sẵn có (96×56).</summary>
-        public static Mesh BuildWaterRing(float half = 1500f)
+        /// <summary>
+        /// Mặt nước mở rộng: hình vuông lớn khoét lỗ đúng vùng mặt nước sẵn có (Play).
+        /// Mép lỗ phải có ĐÚNG các đỉnh mép của lưới nước trong (<paramref name="inner"/>):
+        /// lỗ chỉ có 4 góc thì mỗi đỉnh mép lưới trong là một T-junction, rasterizer
+        /// rò pixel dọc đường nối → vệt đen lấm tấm đúng chỗ sông cắt qua x=0 và x=96.
+        ///
+        /// Lưới ô chứ không phải vài tam giác khổng lồ: tam giác dài hàng trăm đơn
+        /// vị làm GPU nội suy vị trí/độ sâu sai vài phân, mà bọt bờ chỉ rộng 0,55 →
+        /// viền bọt quanh mũi cồn ngoài x=96 răng cưa và nhấp nháy khi camera đổi.
+        /// Ô sát vùng chơi bằng ô lưới trong, giãn dần ×1,25 ra tới mép xa.
+        /// </summary>
+        public static Mesh BuildWaterRing(Mesh inner = null, float half = 1500f)
         {
+            // Tọa độ mép theo từng trục, lấy từ lưới trong (bit-y hệt) nếu có.
+            var xs = new SortedSet<float> { Play.xMin, Play.xMax };
+            var zs = new SortedSet<float> { Play.yMin, Play.yMax };
+            if (inner != null)
+                foreach (var p in inner.vertices)
+                {
+                    if (p.z == Play.yMin || p.z == Play.yMax) xs.Add(p.x);
+                    if (p.x == Play.xMin || p.x == Play.xMax) zs.Add(p.z);
+                }
+
             var c = new Vector3(48, 0, 28);
-            var outer = new[] { c + new Vector3(-half, 0, -half), c + new Vector3(half, 0, -half), c + new Vector3(half, 0, half), c + new Vector3(-half, 0, half) };
-            var inner = new[] { new Vector3(Play.xMin, 0, Play.yMin), new Vector3(Play.xMax, 0, Play.yMin), new Vector3(Play.xMax, 0, Play.yMax), new Vector3(Play.xMin, 0, Play.yMax) };
-            var v = new List<Vector3>(); v.AddRange(outer); v.AddRange(inner);
+            var gx = Spread(xs, c.x - half, c.x + half);
+            var gz = Spread(zs, c.z - half, c.z + half);
+
+            var v = new List<Vector3>(gx.Count * gz.Count);
+            foreach (var z in gz) foreach (var x in gx) v.Add(new Vector3(x, 0, z));
             var t = new List<int>();
-            for (int k = 0; k < 4; k++)
-            {
-                int o0 = k, o1 = (k + 1) % 4, i0 = 4 + k, i1 = 4 + (k + 1) % 4;
-                t.Add(o0); t.Add(i0); t.Add(i1);
-                t.Add(o0); t.Add(i1); t.Add(o1);
-            }
+            int W = gx.Count;
+            for (int j = 0; j < gz.Count - 1; j++)
+                for (int i = 0; i < W - 1; i++)
+                {
+                    // Bỏ ô nằm trong vùng chơi — lưới nước trong phủ chỗ đó.
+                    float mx = (gx[i] + gx[i + 1]) * 0.5f, mz = (gz[j] + gz[j + 1]) * 0.5f;
+                    if (Play.Contains(new Vector2(mx, mz))) continue;
+                    int a = j * W + i, b = a + W;
+                    t.Add(a); t.Add(b); t.Add(b + 1);
+                    t.Add(a); t.Add(b + 1); t.Add(a + 1);
+                }
             var m = new Mesh { name = "Water_Ring" };
+            if (v.Count > 65000) m.indexFormat = UnityEngine.Rendering.IndexFormat.UInt32;
             m.SetVertices(v); m.SetTriangles(t, 0);
-            var n = new Vector3[8]; for (int i = 0; i < 8; i++) n[i] = Vector3.up;
+            var n = new Vector3[v.Count]; for (int i = 0; i < n.Length; i++) n[i] = Vector3.up;
             m.normals = n;
             m.RecalculateBounds();
             return m;
+        }
+
+        /// <summary>Giữ nguyên các mốc trong vùng chơi, kéo ra hai phía tới lo/hi với bước giãn dần.</summary>
+        static List<float> Spread(SortedSet<float> core, float lo, float hi)
+        {
+            var list = new List<float>(core);
+            float stepL = list.Count > 1 ? list[1] - list[0] : 2f;
+            float stepR = list.Count > 1 ? list[^1] - list[^2] : 2f;
+            var left = new List<float>();
+            for (float p = list[0] - stepL; p > lo + stepL * 0.5f; stepL *= 1.25f, p -= stepL) left.Add(p);
+            left.Add(lo); left.Reverse();
+            for (float p = list[^1] + stepR; p < hi - stepR * 0.5f; stepR *= 1.25f, p += stepR) list.Add(p);
+            list.Add(hi);
+            left.AddRange(list);
+            return left;
         }
     }
 }

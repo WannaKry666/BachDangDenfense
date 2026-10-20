@@ -49,8 +49,12 @@ namespace BachDang.EditorTools.Environment
             return "Skybox: " + SkyMat;
         }
 
-        /// <summary>Điểm sinh ngoài khơi (x) — giữa dải mù chân trời. Cửa sông ở x = 96.</summary>
-        public const float SeaSpawnX = 230f;
+        /// <summary>
+        /// Điểm sinh ngoài khơi (x) — tận chân trời, trong dải sương xa 270–300. Cửa sông
+        /// ở x = 96. Từng là 230 (2026-10-07); 2026-10-20 dời ra 285 vì ở 230 người chơi
+        /// vẫn thấy thuyền bỗng mọc ra giữa biển.
+        /// </summary>
+        public const float SeaSpawnX = 285f;
 
         /// <summary>
         /// Dải mù CHÂN TRỜI ngoài khơi (chốt 2026-10-07, phương án "sinh ngoài biển"):
@@ -88,7 +92,7 @@ namespace BachDang.EditorTools.Environment
         }
 
         /// <summary>
-        /// Bốn đường biển "Luong Bien 1..4": từ x = 230 ngoài khơi tới ĐÚNG điểm đầu
+        /// Bốn đường biển "Luong Bien 1..4": từ x = SeaSpawnX ngoài khơi tới ĐÚNG điểm đầu
         /// từng lạch sông, tiếp tuyến khớp với lạch (điểm phụ 10 đơn vị trước cửa
         /// sông nằm trên phương lạch) để thuyền vào sông không bẻ lái. Ngoài khơi bốn
         /// đường xoè rộng gấp đôi rồi khép dần vào cửa sông — hạm đội dồn vào cửa.
@@ -156,7 +160,10 @@ namespace BachDang.EditorTools.Environment
                     c.rotation = Quaternion.Euler(0f, -90f + (i * 37 % 30 - 15), 0f);   // mũi hướng về cửa sông, lệch nhau chút
                     i++;
                 }
-                sb.AppendLine($"Hạm đội nền: dời {i} thuyền ra hai bên luồng");
+                // Tắt hẳn (2026-10-20): thuyền địch đứng yên giữa biển rồi thuyền thật
+                // mọc ra cạnh đó làm lộ điểm sinh. Giữ lại để bật lại khi cần.
+                fleet.SetActive(false);
+                sb.AppendLine($"Hạm đội nền: dời {i} thuyền ra hai bên luồng (đang tắt)");
             }
             EditorSceneManager.MarkSceneDirty(runner.gameObject.scene);
             return sb.ToString();

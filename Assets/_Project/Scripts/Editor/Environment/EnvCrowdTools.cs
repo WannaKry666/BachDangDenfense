@@ -236,7 +236,9 @@ namespace BachDang.EditorTools.Environment
                     made++;
                 }
             }
-            return $"Fleet: {made} thuyền";
+            // Tắt sẵn — xem EnvBackdrop.BuildSeaLanes: hạm đội đứng yên làm lộ điểm sinh.
+            fleet.gameObject.SetActive(false);
+            return $"Fleet: {made} thuyền (đang tắt)";
         }
 
         public static GameObject CopyVisual(GameObject src, Transform parent, string name) => EnvPropsBuilder.CopyVisual(src, parent, name);

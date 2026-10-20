@@ -140,7 +140,7 @@ TRÒ CHƠI	GAME
 Cọc Bạch Đằng	Bạch Đằng Stakes
 Trận Bạch Đằng năm 938 — Ngô Quyền đại phá thuỷ quân Nam Hán	The Battle of Bạch Đằng, 938 — Ngô Quyền routs the Southern Han fleet
 Thiết kế & lập trình	Design & programming
-Khoancd	Khoancd
+nghuynhdangkhoixyz@gmail.com	nghuynhdangkhoixyz@gmail.com
 Động cơ	Engine
 Unity 6 · Universal Render Pipeline	Unity 6 · Universal Render Pipeline
 ÂM THANH	AUDIO
@@ -216,3 +216,8 @@ Quá xa soái kỳ	Too far from the commander
 Chưa dùng được	Not ready yet
 Âm nền	Ambience
 Ngôn ngữ	Language
+Về menu chính?	Return to main menu?
+Trận đang đánh sẽ bị bỏ, mọi tiến trình của ván này sẽ mất.	The current battle will be abandoned and all progress in this match will be lost.
+Về menu	Leave
+Ở lại	Stay
+Chơi lại từ đầu?	Restart from the beginning?

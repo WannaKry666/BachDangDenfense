@@ -179,7 +179,8 @@ namespace BachDang.EditorTools.Environment
             var holder = ScriptableObject.CreateInstance<EnvMeshBundle>();
             AssetDatabase.CreateAsset(holder, BackdropAsset);
             foreach (var m in chunks) AssetDatabase.AddObjectToAsset(m, holder);
-            var ring = EnvWorld.BuildWaterRing();
+            var innerWater = GameObject.Find("Mat Nuoc/Nuoc");
+            var ring = EnvWorld.BuildWaterRing(innerWater != null ? innerWater.GetComponent<MeshFilter>().sharedMesh : null);
             AssetDatabase.AddObjectToAsset(ring, holder);
             AssetDatabase.SaveAssets();
 

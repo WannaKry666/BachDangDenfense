@@ -136,18 +136,11 @@ namespace BachDang.EditorTools.Environment
             go.layer = 2;
             GameObjectUtility.SetStaticEditorFlags(go, StaticEditorFlags.BatchingStatic);
 
-            // ---- nước kéo dài lại ra xa (8 đỉnh, rẻ)
+            // ---- nước kéo dài lại ra xa: mép lỗ khớp từng đỉnh mép lưới nước trong (không T-junction)
             var water = GameObject.Find("Mat Nuoc/Nuoc Mo Rong");
-            var c0 = new Vector3(48, 0, 28); const float half = 700f;
-            var outer = new[] { c0 + new Vector3(-half, 0, -half), c0 + new Vector3(half, 0, -half), c0 + new Vector3(half, 0, half), c0 + new Vector3(-half, 0, half) };
-            var play = EnvWorld.Play;
-            var innerW = new[] { new Vector3(play.xMin, 0, play.yMin), new Vector3(play.xMax, 0, play.yMin), new Vector3(play.xMax, 0, play.yMax), new Vector3(play.xMin, 0, play.yMax) };
-            var wv = new List<Vector3>(); wv.AddRange(outer); wv.AddRange(innerW);
-            var wt = new List<int>();
-            for (int k = 0; k < 4; k++) { int o0 = k, o1 = (k + 1) % 4, i0 = 4 + k, i1 = 4 + (k + 1) % 4; wt.AddRange(new[] { o0, i0, i1, o0, i1, o1 }); }
-            var wm = new Mesh { name = "Water_Ring_Far" };
-            wm.SetVertices(wv); wm.SetTriangles(wt, 0);
-            var wn = new Vector3[8]; for (int i = 0; i < 8; i++) wn[i] = Vector3.up; wm.normals = wn; wm.RecalculateBounds();
+            var innerWater = GameObject.Find("Mat Nuoc/Nuoc");
+            var wm = EnvWorld.BuildWaterRing(innerWater != null ? innerWater.GetComponent<MeshFilter>().sharedMesh : null, 700f);
+            wm.name = "Water_Ring_Far";
             water.GetComponent<MeshFilter>().sharedMesh = EnvTreeFactory.SaveMesh(wm, Dir + "/Water_Ring_Far.asset");
 
             AssetDatabase.SaveAssets();
