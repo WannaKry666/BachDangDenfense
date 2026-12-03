@@ -14,6 +14,9 @@ namespace BachDang.Gameplay
     /// Một quy tắc tuyệt đối: KHÔNG BAO GIỜ KHOÁ TAY NGƯỜI CHƠI. Chạm bất cứ
     /// phím hay nút chuột nào là trả quyền ngay lập tức. Một đoạn phim đẹp mà
     /// giành mất quyền điều khiển đúng lúc căng nhất thì thà đừng có.
+    ///
+    /// 2026-10-23: không còn tự chạy (mắc cọc, nước kiệt đều không lia camera).
+    /// Focus chỉ còn cho luật bắt sống cũ (captureMode).
     /// </summary>
     [RequireComponent(typeof(CameraRig))]
     public sealed class CameraDirector : MonoBehaviour
@@ -34,7 +37,25 @@ namespace BachDang.Gameplay
         float timer;
         bool running;
 
-        void Awake() => rig = GetComponent<CameraRig>();
+        static CameraDirector current;
+
+        void Awake()
+        {
+            rig = GetComponent<CameraRig>();
+            current = this;
+        }
+
+        /// <summary>
+        /// Nhích camera về một điểm (kỳ hạm vừa mắc cọc) trong một nhịp ngắn —
+        /// vẫn trả quyền ngay khi người chơi động tay.
+        /// </summary>
+        public static void Focus(Vector3 point)
+        {
+            if (current == null || current.rig == null) return;
+            current.rig.BeginCinematic(point, current.ebbPitch + 8f, current.ebbDistance, current.blendSeconds);
+            current.timer = current.holdSeconds * 0.6f;
+            current.running = true;
+        }
 
         void Update()
         {
@@ -68,8 +89,9 @@ namespace BachDang.Gameplay
 
         void OnStateChanged(MatchState state)
         {
-            if (state != MatchState.GreatEbb) return;
-            Begin();
+            // 2026-10-23: thôi tự hạ camera lúc kỳ hạm mắc cọc (GreatEbb) — người chơi
+            // không muốn bị lia camera trước khi kỳ hạm hết máu. Phim duy nhất là
+            // FlagshipSinkCinematic. Begin() giữ lại nếu sau này cần bật lại.
         }
 
         void Begin()

@@ -12,23 +12,42 @@ MonoBehaviour:
   m_Script: {fileID: 11500000, guid: 3bdf07320140dcc44838899ab037e5aa, type: 3}
   m_Name: Wave06
   m_EditorClassIdentifier: BachDang.Gameplay::BachDang.Gameplay.WaveData
-  label: "\u0110\u1EE3t 6 \u2014 L\xE2u thuy\u1EC1n"
+  label: "\u0110\u1EE3t 6 \u2014 L\xE2u thuy\u1EC1n \xE1p s\xE1t"
   teaches: "400 mau \u2014 lan dau chap nhan cho lot."
+  act: 3
   buildTime: 8
   phaseSeconds: 56
-  supplyGrant: 170
+  supplyGrant: 140
   waitForTide: 0
   requiredPhase: 2
   maxTideWait: 45
   groups:
   - enemy: {fileID: 11400000, guid: 464962327d54c774896caaa44fbd9674, type: 2}
-    count: 7
-    spacing: 4
+    count: 10
+    spacing: 3.2
     startDelay: 0
     routeIndex: -1
+    mouth: 0
   - enemy: {fileID: 11400000, guid: 041be67fae8e63743b29ff7443bf8092, type: 2}
-    count: 16
-    spacing: 1.05
+    count: 23
+    spacing: 0.9
     startDelay: 6
     routeIndex: -1
+    mouth: 0
+  - enemy: {fileID: 11400000, guid: c57180b45bf5f794d8708c5249e05629, type: 2}
+    count: 7
+    spacing: 1.5
+    startDelay: 22
+    routeIndex: -1
+    mouth: 0
+  healthScale: 1.62
+  damageScale: 1.25
+  tideAtEnd: 0.55
+  tideFollowsFlagship: 0
+  tideToPlantingLevel: 0
   isBossWave: 0
+  loopUntilFlagshipDown: 0
+  loopHealthStep: 0.1
+  surge: 0
+  surgeDamageTaken: 0.65
+  surgeSpeed: 1.15

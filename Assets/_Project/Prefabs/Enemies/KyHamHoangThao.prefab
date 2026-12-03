@@ -920,9 +920,9 @@ MonoBehaviour:
   m_Script: {fileID: 11500000, guid: ccb5a9e8ee8d122449c8f8023563acee, type: 3}
   m_Name: 
   m_EditorClassIdentifier: BachDang.Gameplay::BachDang.Gameplay.ShipGunner
-  damage: 12
+  damage: 30
   fireRate: 0.5
-  rangeInCells: 5
+  rangeInCells: 6
 --- !u!114 &3722389184049133835
 MonoBehaviour:
   m_ObjectHideFlags: 0
@@ -938,10 +938,19 @@ MonoBehaviour:
   escort: {fileID: 11400000, guid: 041be67fae8e63743b29ff7443bf8092, type: 2}
   escortsPerCall: 2
   escortInterval: 15
-  frontlineDamageScale: 0.15
+  frontlineDamageScale: 0.4
   retreatSpeed: 2.4
   stakeVulnerability: 3
   pinnable: 1
+  captureMode: 0
+  relief:
+  - {fileID: 11400000, guid: 041be67fae8e63743b29ff7443bf8092, type: 2}
+  - {fileID: 11400000, guid: c57180b45bf5f794d8708c5249e05629, type: 2}
+  - {fileID: 11400000, guid: a8991773c5529ad4b87f2938a4812e0c, type: 2}
+  noHealthBoardSeconds: 20
+  reliefInterval: 2
+  reliefPerCall: 6
+  reliefLead: 0.03
 --- !u!114 &9020023396803189126
 MonoBehaviour:
   m_ObjectHideFlags: 0

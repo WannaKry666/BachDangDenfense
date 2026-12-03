@@ -93,6 +93,8 @@ namespace BachDang.UI
             if (paused) { Resume(); return; }
 
             if (endScreen != null && endScreen.IsShown) return;
+            // Đang chiếu phim (HUD bị ẩn) thì Esc là bỏ qua phim, không mở menu.
+            if (BachDang.Gameplay.MatchDirector.CinematicBusy) return;
             // Esc phải huỷ thứ CỤ THỂ NHẤT trước; mở menu là việc cuối cùng.
             if (BachDang.Gameplay.PointerArbiter.MenuOpen) return;
             if (BuildRing.EscapeConsumedFrame == Time.frameCount) return;
@@ -108,8 +110,8 @@ namespace BachDang.UI
             if (panel != null) panel.gameObject.SetActive(true);
             ShowBest();
 
-            // Đè 0 lên trên; tốc độ người chơi chọn vẫn nằm nguyên trong GameSpeed.
-            Time.timeScale = 0f;
+            // Đè một lớp dừng; tốc độ người chơi chọn vẫn nằm nguyên trong GameSpeed.
+            Core.GameSpeed.Hold();
         }
 
         void Resume()
@@ -117,8 +119,9 @@ namespace BachDang.UI
             paused = false;
             if (panel != null) panel.gameObject.SetActive(false);
 
-            // Trả về đúng tốc độ người chơi đã chọn — kể cả khi họ đang tự tạm dừng.
-            Core.GameSpeed.Apply();
+            // Nhả lớp của mình. Màn kết thúc (nếu đã hiện) vẫn giữ lớp của nó nên game
+            // không chạy tiếp sau lưng bảng thắng; còn không thì về đúng tốc độ người chơi chọn.
+            Core.GameSpeed.Release();
         }
 
         /// <summary>Chơi lại cũng là bỏ ván đang đánh: hỏi lại như nút về menu.</summary>

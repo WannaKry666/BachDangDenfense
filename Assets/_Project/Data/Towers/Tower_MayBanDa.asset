@@ -20,8 +20,9 @@ MonoBehaviour:
   kind: 3
   cost: 175
   sellRefund: 0.7
+  ambushCostScale: 1
   damage: 50
-  damageType: 3
+  damageType: 0
   fireRate: 0.3
   rangeInCells: 9
   splashRadiusInCells: 2

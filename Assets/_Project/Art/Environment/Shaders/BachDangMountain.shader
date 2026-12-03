@@ -36,6 +36,7 @@ Shader "BachDang/Mountain"
         [Header(Ha nui truoc camera)]
         _SinkClearance ("Khoang ho duoi tia nhin", Float) = 6
         _SinkFloor ("Ha thap nhat toi do cao", Float) = 2
+        _SinkRelief ("Do go doi o phan bi ha", Float) = 7
         _ValleyRect ("Long thung lung (xmin zmin xmax zmax)", Vector) = (-45, -44, 124, 92)
     }
 
@@ -69,6 +70,7 @@ Shader "BachDang/Mountain"
             float  _ForestTop;
             float  _SinkClearance;
             float  _SinkFloor;
+            float  _SinkRelief;
             float4 _ValleyRect;
         CBUFFER_END
 
@@ -109,7 +111,15 @@ Shader "BachDang/Mountain"
             float bottom = cam.y - max(s, 0) * tan(clamp(down, 0.02, 1.5));
             float los = lerp(cam.y, _EnvFocus.y, saturate(s / lenF));
             float limit = max(min(bottom, los) - _SinkClearance, _SinkFloor);
-            float target = min(p.y, limit);
+            // Phần bị hạ không ép phẳng về một mặt: gợn thành đồi thấp DƯỚI mức giới hạn
+            // (gò cao bằng giới hạn, trũng thấp hơn tới _SinkRelief), như dãy đồi rừng bị
+            // cắt ngang. Gợn theo vị trí gốc nên không trượt khi camera xoay.
+            float relief = EnvValueNoise(p.xz * 0.045) * 0.65 + EnvValueNoise(p.xz * 0.11 + 7.3) * 0.35;
+            // Xa camera, tia đáy đã thấp hơn sàn: mọi thứ dồn về sàn và lộ ra thành một mặt
+            // phẳng trơn. Sàn cũng gợn thành đồi thấp (cao hơn sàn tới 0,6 × _SinkRelief) —
+            // không bao giờ xuống dưới sàn, vì đất nền dưới núi đã bị cắt (EnvMountains.TrimMeshes).
+            float hills = _SinkFloor + relief * _SinkRelief * 0.6;
+            float target = min(p.y, max(limit - (1 - relief) * _SinkRelief, hills));
             sunk = fore * saturate((p.y - target) / 4.0);
             p.y = lerp(p.y, target, fore);
             return p;
@@ -187,8 +197,12 @@ Shader "BachDang/Mountain"
             half4 frag (Varyings IN) : SV_Target
             {
                 float3 p = IN.origWS;
-                // Chỗ bị hạ bẹt: pháp tuyến hướng lên để trải rừng chứ không thành phiến đá kéo dài.
-                float3 n = normalize(lerp(normalize(IN.normalWS), float3(0, 1, 0), IN.sunk));
+                // Chỗ bị hạ: pháp tuyến gốc (vách dựng) không còn đúng. Lấy pháp tuyến hình học của
+                // mặt đã hạ (đồi gợn), lật lên trên — để trải rừng và đổ sáng theo gò chứ không
+                // thành phiến đá kéo dài.
+                float3 geomN = normalize(cross(ddy(IN.positionWS), ddx(IN.positionWS)));
+                geomN *= geomN.y < 0 ? -1 : 1;
+                float3 n = normalize(lerp(normalize(IN.normalWS), geomN, IN.sunk));
 
                 float3 albedo; float3 normalWS; float4 mask;
                 Triplanar(p, n, _Tile, _BumpScale, albedo, normalWS, mask);
@@ -203,6 +217,8 @@ Shader "BachDang/Mountain"
                 float edgeNoise = EnvValueNoise(p.xz * 0.07) - 0.5;
                 float forest = smoothstep(_CanopySlope - _CanopySoft, _CanopySlope + _CanopySoft, n.y + edgeNoise * 0.25);
                 forest *= 1 - smoothstep(_ForestTop * 0.7, _ForestTop * 1.3, p.y + edgeNoise * 20);
+                // Chỗ bị hạ là đồi rừng thấp, bất kể gốc là vách đá hay đỉnh cao trọc.
+                forest = max(forest, IN.sunk);
                 if (forest > 0.01)
                 {
                     float c = Crowns(p.xz);

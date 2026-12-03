@@ -75,9 +75,54 @@ namespace BachDang.Gameplay
         float EffectiveFireRate =>
             (data.fireRate + BonusFireRate)
             * (1f + Mathf.Max(supportTimer > 0f ? supportBonus : 0f,
-                              rallyTimer > 0f ? rallyBonus : 0f));
+                              rallyTimer > 0f ? rallyBonus : 0f))
+            * (AmbushStruck ? 1f + ambushFireRateBonus : 1f);
 
-        float EffectiveDamage => data.damage + BonusDamage;
+        float EffectiveDamage => (data.damage + BonusDamage) * (AmbushStruck ? ambushDamageMul : 1f);
+
+        // ---- phục binh lau sậy (docs/PLAN-Gameplay-BamSu-TD.md, mục 3) ----
+        //
+        // Bản 2026-10-21 lần 3: phục binh BẮN NGAY khi dựng, giá như tháp thường.
+        // Nét lịch sử còn lại là cú PHỤC KÍCH lúc triều rút: Nước Rút Lớn tới thì
+        // chúng bừng lên theo dải (MatchDirector.SignalAmbush) và bắn mạnh gấp bội.
+
+        [Header("Phục binh")]
+        [Tooltip("Lúc phục kích (triều rút), sát thương nhân bấy nhiêu lần.")]
+        [SerializeField] float ambushDamageMul = 2.5f;
+        [Tooltip("Lúc phục kích, nhịp bắn tăng bấy nhiêu phần (0.3 = +30%).")]
+        [SerializeField] float ambushFireRateBonus = 0.3f;
+
+        /// <summary>Tháp dựng cạnh lau sậy — phục binh: bắn như thường, triều rút thì phục kích.</summary>
+        public bool IsAmbush { get; private set; }
+
+        /// <summary>Đã phục kích (Nước Rút Lớn): sát thương và nhịp bắn tăng tới hết trận.</summary>
+        public bool AmbushStruck { get; private set; }
+
+        /// <summary>Không còn cơ chế nấp — luôn false. Giữ để ShipGunner và code cũ đọc được.</summary>
+        public bool Concealed => false;
+
+        float revealTimer = -1f;
+
+        /// <summary>TowerPlacer gọi khi dựng trên ô phục binh.</summary>
+        public void MakeAmbush() => IsAmbush = true;
+
+        /// <summary>Hiệu lệnh phục kích: bừng lên sau <paramref name="delay"/> giây.</summary>
+        public void RevealAmbush(float delay)
+        {
+            if (!IsAmbush || AmbushStruck) return;
+            revealTimer = Mathf.Max(0f, delay);
+        }
+
+        void TickAmbush()
+        {
+            if (revealTimer < 0f) return;
+            revealTimer -= Time.deltaTime;
+            if (revealTimer > 0f) return;
+            revealTimer = -1f;
+            AmbushStruck = true;
+            BuildPop.Play(gameObject);
+            ImpactVfx.CastPulse(transform.position, 2.5f, new Color(1f, 0.75f, 0.3f, 0.8f));
+        }
 
         void Awake()
         {
@@ -198,18 +243,28 @@ namespace BachDang.Gameplay
                 rallyTimer -= Time.deltaTime;
                 if (rallyTimer <= 0f) rallyBonus = 0f;
             }
+            TickAmbush();
+
             cooldown -= Time.deltaTime;
             if (fireKick > 0f) fireKick -= Time.deltaTime / Mathf.Max(0.01f, fireKickDecay);
 
+            float interval = 1f / Mathf.Max(0.01f, EffectiveFireRate);
             var target = FindTarget();
-            if (target == null) return;
+            if (target == null)
+            {
+                // Không có mục tiêu thì không tích đạn: tối đa sẵn sàng bắn ngay một phát.
+                if (cooldown < 0f) cooldown = 0f;
+                return;
+            }
 
             AimAt(target.transform.position);
 
             if (cooldown <= 0f)
             {
                 Fire(target);
-                cooldown = 1f / Mathf.Max(0.01f, EffectiveFireRate);
+                // Cộng dồn chứ không đặt lại: phần dư của khung hình được giữ, nên nhịp
+                // bắn không bị làm tròn lên theo khung — DPS như nhau ở ×1 lẫn ×4.
+                cooldown = Mathf.Max(cooldown + interval, -interval);
             }
         }
 
@@ -223,14 +278,9 @@ namespace BachDang.Gameplay
             for (int i = 0; i < list.Count; i++)
             {
                 var enemy = list[i];
-                if (enemy == null || !enemy.IsAlive) continue;
+                if (enemy == null || !enemy.IsAlive || enemy.Untargetable) continue;
 
                 if ((enemy.transform.position - transform.position).sqrMagnitude > rangeSqr) continue;
-
-                // Kỳ hạm tháo chạy là mục tiêu số một: tiến độ của nó GIẢM dần khi
-                // rút, nên xếp theo tiến độ thì tháp bỏ mặc nó đúng lúc nó chết được.
-                if (enemy.Flagship != null && enemy.Flagship.IsRetreating && !enemy.Flagship.IsDefeated)
-                    return enemy;
 
                 if (enemy.PathProgress > bestProgress)
                 {

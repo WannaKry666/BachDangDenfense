@@ -47,9 +47,39 @@ namespace BachDang.Gameplay
         float holdTimer;
         WaveRunner waves;
 
+        [Tooltip("Thuyền sa bẫy (đã vượt qua bãi cọc lúc Nước Rút Lớn) bị diệt thì tiền thưởng nhân bấy nhiêu.")]
+        [Min(1f)][SerializeField] float trappedMultiplier = 2f;
+
+        // ---- thống kê cho bảng tổng kết ----
+        public int Kills { get; private set; }
+        public int StakeKills { get; private set; }
+        public int TrappedKills { get; private set; }
+        public int TrappedStakeKills { get; private set; }
+        public int Leaks { get; private set; }
+        public readonly System.Collections.Generic.Dictionary<string, int> KillsByType = new();
+
+        /// <summary>
+        /// Điểm chiến công: từ Nước Rút Lớn quân lương thôi về (trận sắp xong, không
+        /// còn chỗ tiêu), phần thưởng của mỗi mạng giết cộng vào đây — bảng tổng kết in ra.
+        /// </summary>
+        public int Merit { get; private set; }
+
         public int Supplies { get; private set; }
         public int Flags { get; private set; }
         public bool OutOfFlags => Flags <= 0;
+
+        /// <summary>
+        /// Quân lương thôi về sau khi trận đã phân thắng thua (không thì thưởng cầm cự cứ
+        /// cộng sau màn tổng kết). Đợt 8 thả liên tục nên vẫn trả lương tới cuối (2026-10-23).
+        /// </summary>
+        static bool IncomeClosed
+        {
+            get
+            {
+                var d = MatchDirector.Instance;
+                return d != null && d.IsOver;
+            }
+        }
 
         public event Action<int> SuppliesChanged;
         public event Action<int> FlagsChanged;
@@ -92,11 +122,14 @@ namespace BachDang.Gameplay
 
         void Update()
         {
-            if (holdBonusAmount <= 0 || OutOfFlags) return;
+            if (holdBonusAmount <= 0 || OutOfFlags || IncomeClosed) return;
 
             // Đợt 1 còn chờ ra quân thì chưa có gì để cầm cự — không thì đứng
             // im ở màn chờ cũng cày được quân lương.
             if (waves != null && waves.WaitingForPlayer) return;
+            // Pha cắm cọc / triều lên chưa tính giờ — cũng không cày được.
+            var director = MatchDirector.Instance;
+            if (director != null && (director.State == MatchState.Planting || director.State == MatchState.Rising)) return;
 
             holdTimer += Time.deltaTime;
             if (holdTimer < holdBonusInterval) return;
@@ -137,10 +170,33 @@ namespace BachDang.Gameplay
             float reward = ship.Data.bounty * Core.DifficultySettings.Bounty;
             string note = string.Empty;
 
-            if (killer is StakeField)
+            bool byStake = killer is StakeField;
+            Kills++;
+            if (byStake) StakeKills++;
+            if (ship.Trapped)
+            {
+                TrappedKills++;
+                if (byStake) TrappedStakeKills++;
+            }
+            if (ship.Data != null)
+            {
+                KillsByType.TryGetValue(ship.Data.displayName, out int n);
+                KillsByType[ship.Data.displayName] = n + 1;
+            }
+
+            if (byStake)
             {
                 reward *= stakeMultiplier;
                 note = Core.L.F("cọc ×{0}", stakeMultiplier.ToString("0.#"));
+            }
+
+            // Sa bẫy: thuyền bị dụ vào sâu quá bãi cọc lúc triều rút — thưởng gấp đôi.
+            if (ship.Trapped)
+            {
+                reward *= trappedMultiplier;
+                note = string.IsNullOrEmpty(note)
+                    ? Core.L.F("sa bẫy ×{0}", trappedMultiplier.ToString("0.#"))
+                    : note + " · " + Core.L.F("sa bẫy ×{0}", trappedMultiplier.ToString("0.#"));
             }
 
             if (ship.PathProgress >= upstreamThreshold)
@@ -152,6 +208,11 @@ namespace BachDang.Gameplay
             }
 
             int granted = Mathf.RoundToInt(reward);
+            if (IncomeClosed)
+            {
+                Merit += granted;
+                return;
+            }
             Supplies += granted;
 
             SuppliesChanged?.Invoke(Supplies);
@@ -161,7 +222,12 @@ namespace BachDang.Gameplay
         /// <summary>Địch lọt qua phòng tuyến thượng lưu.</summary>
         public void RegisterLeak(EnemyShip ship)
         {
+            var director = MatchDirector.Instance;
+            // Phim kỳ hạm chìm: thắng đã định, tàu sót lại lọt qua không trừ cờ nữa.
+            if (director != null && (director.IsOver || director.InFinale)) return;
+
             int cost = ship != null && ship.Data != null ? ship.Data.flagCost : 1;
+            Leaks++;
 
             Flags = Mathf.Max(0, Flags - cost);
             FlagsChanged?.Invoke(Flags);
@@ -174,7 +240,7 @@ namespace BachDang.Gameplay
             // Ở vòng lặp cầm cự, càng về cuối càng phải chấp nhận cho địch lọt.
             // Nếu chỉ trả tiền cho mạng giết được thì người chơi bị phạt hai lần
             // cho cùng một chiếc thuyền: mất cờ, và mất luôn cả công bắn nó.
-            if (ship == null || ship.Data == null || ship.Health == null) return;
+            if (ship == null || ship.Data == null || ship.Health == null || IncomeClosed) return;
 
             float dealt = 1f - ship.Health.Normalized;
             int consolation = Mathf.RoundToInt(ship.Data.bounty * Core.DifficultySettings.Bounty * dealt);

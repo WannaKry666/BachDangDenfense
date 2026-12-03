@@ -138,7 +138,7 @@ namespace BachDang.Gameplay
             for (int i = ships.Count - 1; i >= 0; i--)
             {
                 var ship = ships[i];
-                if (ship == null || !ship.IsAlive) continue;
+                if (ship == null || !ship.IsAlive || ship.Untargetable) continue;   // kỳ hạm đắm / đang chìm
 
                 Vector3 flat = ship.transform.position - destination;
                 flat.y = 0f;

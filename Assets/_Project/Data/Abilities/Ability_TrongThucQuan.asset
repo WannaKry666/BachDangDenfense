@@ -13,12 +13,12 @@ MonoBehaviour:
   m_Name: Ability_TrongThucQuan
   m_EditorClassIdentifier: BachDang.Gameplay::BachDang.Gameplay.WarDrumAbility
   displayName: "Tr\u1ED1ng th\xFAc qu\xE2n"
-  description: "Trong 8 \xF4 quanh thuy\u1EC1n so\xE1i: th\xE1p +40% nh\u1ECBp b\u1EAFn;
-    thuy\u1EC1n ta h\u1ED3i \u0111\u1EA7y m\xE1u v\xE0 kh\xF4ng b\u1ECB \u0111\xE1nh
-    ch\xECm trong 8 gi\xE2y."
+  description: "Tr\u1ED1ng tr\u1EADn vang kh\u1EAFp ph\xF2ng tuy\u1EBFn: m\u1ECDi
+    th\xE1p +50% nh\u1ECBp b\u1EAFn, m\u1ECDi thuy\u1EC1n ta h\u1ED3i \u0111\u1EA7y
+    m\xE1u v\xE0 kh\xF4ng ch\xECm trong 10 gi\xE2y."
   icon: {fileID: 21300000, guid: dd62fda75aea9c7458a397d56eab3508, type: 3}
-  cooldown: 30
+  cooldown: 45
   targeting: 0
-  radiusInCells: 9.5
-  fireRateBonus: 0.4
-  duration: 8
+  radiusInCells: 7
+  fireRateBonus: 0.5
+  duration: 10

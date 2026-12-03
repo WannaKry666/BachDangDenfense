@@ -14,10 +14,17 @@ MonoBehaviour:
   m_EditorClassIdentifier: BachDang.Core::BachDang.Core.TideProfile
   cycleSeconds: 70
   startPhase: 0
+  scripted: 1
+  plantingLevel: -0.24
+  floodRiseSeconds: 6
+  floodStartLevel: 0.7
+  floodEndLevel: 0.9
+  highLevel: 1
+  slackLevel: 0.85
   idleFloor: 0.65
-  greatEbbFall: 8
-  greatEbbHold: 28
-  stakeThreshold: 0.4
+  greatEbbFall: 20
+  greatEbbHold: 50
+  stakeThreshold: 0.65
   highThreshold: 0.85
   waterYAtLow: -1.9
   waterYAtHigh: 0

@@ -44,10 +44,9 @@ namespace BachDang.UI
             }),
             ("CHỈ HUY", new[]
             {
-                ("Bấm Ngô Quyền, rồi bấm chỗ đến", "Điều Ngô Quyền — tháp gần ông bắn nhanh hơn"),
                 ("Bấm thuyền quân ta, rồi bấm chỗ đến", "Điều cả nhóm thuyền của một doanh trại"),
                 ("Chuột phải / Esc", "Bỏ chọn"),
-                ("1 – 2", "Ra quân lệnh (có hồi chiêu, trong tầm soái kỳ)"),
+                ("1 – 2", "Ra quân lệnh (có hồi chiêu, thả ở đâu cũng được)"),
             }),
             ("TRẬN ĐÁNH", new[]
             {
@@ -79,12 +78,12 @@ namespace BachDang.UI
         public static void Open(Transform anyOnCanvas)
         {
             if (root == null) Build(anyOnCanvas);
-            if (root == null) return;
+            if (root == null || root.activeSelf) return;
 
-            // Dừng game nếu đang chạy; menu tạm dừng / màn kết thúc đã dừng sẵn
-            // thì không đụng, để lúc đóng không nhả nhầm cú dừng của họ.
-            pausedByMe = Time.timeScale > 0f;
-            if (pausedByMe) Time.timeScale = 0f;
+            // Đè một lớp dừng; menu tạm dừng / màn kết thúc có lớp riêng của họ,
+            // nên lúc đóng chỉ nhả đúng lớp này.
+            pausedByMe = true;
+            Core.GameSpeed.Hold();
 
             root.SetActive(true);
             root.transform.SetAsLastSibling();
@@ -96,7 +95,7 @@ namespace BachDang.UI
             if (root == null || !root.activeSelf) return;
             root.SetActive(false);
             ClosedFrame = Time.frameCount;
-            if (pausedByMe) Core.GameSpeed.Apply();
+            if (pausedByMe) Core.GameSpeed.Release();
             pausedByMe = false;
         }
 

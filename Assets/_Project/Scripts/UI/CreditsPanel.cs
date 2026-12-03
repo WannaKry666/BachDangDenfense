@@ -22,7 +22,7 @@ namespace BachDang.UI
         {
             ("TRÒ CHƠI", new[]
             {
-                ("Cọc Bạch Đằng", "Trận Bạch Đằng năm 938 — Ngô Quyền đại phá thuỷ quân Nam Hán"),
+                ("Trận Bạch Đằng", "Trận Bạch Đằng năm 938 — Ngô Quyền đại phá thuỷ quân Nam Hán"),
                 ("Thiết kế & lập trình", "nghuynhdangkhoixyz@gmail.com"),
                 ("Động cơ", "Unity 6 · Universal Render Pipeline"),
             }),

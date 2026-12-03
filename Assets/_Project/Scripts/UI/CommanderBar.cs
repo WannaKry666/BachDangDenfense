@@ -7,34 +7,22 @@ using UnityEngine.UI;
 namespace BachDang.UI
 {
     /// <summary>
-    /// Khối anh hùng: chân dung Ngô Quyền, máu thuyền soái và hai ô quân lệnh.
+    /// Thanh quân lệnh: hai ô Hỏa công / Trống thúc quân.
     ///
     /// Hệ thống kỹ năng bấm phím số là chạy, nhưng không có gì trên màn hình
     /// nói rằng các phím đó tồn tại — nên phải có thanh này. Ô nào không có
     /// quân lệnh thì ẩn đi. Quân lệnh chỉ bị giới hạn bởi hồi chiêu.
     ///
+    /// Ngô Quyền và thuyền soái đã bỏ khỏi trận (2026-10-23): quân lệnh nay là
+    /// quân lệnh toàn trận, thanh không còn chân dung hay máu thuyền soái.
+    ///
     /// Phần quan trọng nhất ở đây là DÒNG BÁO TỪ CHỐI. CommanderAbilities đã
-    /// phát sẵn CastRejected kèm lý do ("Còn hồi 12s", "Quá xa soái kỳ",
-    /// "Thuyền soái bị đánh chìm"). Không hiện ra thì người chơi bấm phím, thấy
-    /// không có gì xảy ra, và kết luận là game hỏng.
+    /// phát sẵn CastRejected kèm lý do ("Còn hồi 12s"). Không hiện ra thì người
+    /// chơi bấm phím, thấy không có gì xảy ra, và kết luận là game hỏng.
     /// </summary>
     public sealed class CommanderBar : MonoBehaviour
     {
         [SerializeField] CommanderAbilities abilities;
-
-        [Header("Khung anh hùng")]
-        [SerializeField] Image portrait;
-        [SerializeField] Color portraitDown = new(0.35f, 0.35f, 0.35f, 1f);
-        [Tooltip("Màu vòng khung chân dung khi Ngô Quyền đang được chọn.")]
-        [SerializeField] Color selectedFrame = new(1f, 0.82f, 0.35f, 1f);
-
-        [Header("Máu thuyền soái")]
-        [SerializeField] RectTransform healthFill;
-        [SerializeField] Image healthImage;
-        [SerializeField] TMP_Text healthText;
-        [SerializeField] Color healthNormal = new(0.85f, 0.2f, 0.15f);
-        [Tooltip("Màu khi máu dưới 30%.")]
-        [SerializeField] Color healthLow = new(1f, 0.45f, 0.2f);
 
         [Header("Báo từ chối")]
         [SerializeField] TMP_Text messageText;
@@ -42,15 +30,19 @@ namespace BachDang.UI
 
         AbilitySlot[] slots;
         float messageTimer;
-        int describedIndex = -1;   // ô đang được rê chuột, dòng báo đang hiện mô tả của nó
+        int describedIndex = -1;   // ô đang được rê chuột, bảng mô tả đang hiện của nó
+
+        // Bảng mô tả khi rê chuột: tên, cách hoạt động, chỉ số. Dựng bằng code lúc chạy,
+        // nổi ngay trên thanh, canh trái theo góc màn hình.
+        const float TipWidth = 470f, TipMargin = 34f, TipTitle = 36f, TipGap = 8f;
+        RectTransform tip;
+        TMP_Text tipTitle, tipBody;
+        readonly System.Collections.Generic.List<string> statLines = new();
 
         void Start()
         {
             slots = GetComponentsInChildren<AbilitySlot>(true);
             if (abilities == null) abilities = Object.FindFirstObjectByType<CommanderAbilities>();
-
-            if (healthFill != null && healthFill.parent is RectTransform healthTrack)
-                healthWidth = healthTrack.rect.width;
 
             if (abilities != null)
             {
@@ -65,14 +57,64 @@ namespace BachDang.UI
                 abilities.CastRejected += OnRejected;
             }
 
-            BindPortrait();
-
             if (messageText != null)
             {
                 messageText.enabled = false;
-                // Mô tả quân lệnh dài vài dòng: xuống dòng, phần thừa dâng lên trên.
                 messageText.textWrappingMode = TextWrappingModes.Normal;
             }
+
+            BuildTooltip();
+        }
+
+        void BuildTooltip()
+        {
+            tip = UIBuild.Rect("Bang Mo Ta Quan Lenh", transform);
+            UIBuild.Anchor(tip, new Vector2(0f, 1f), Vector2.zero, new Vector2(0f, 4f), new Vector2(TipWidth, 200f));
+            var bg = tip.gameObject.AddComponent<Image>();
+            bg.color = UIBuild.Ink;
+            bg.raycastTarget = false;   // bảng đè lên ô thì con trỏ vẫn "ở trong ô", không nhấp nháy
+            var skin = UISkin.Current;
+            if (skin != null && skin.panel != null)
+            {
+                bg.color = Color.white;
+                UISkin.Dress(bg, skin.panel, skin.panelBorderScale);
+            }
+
+            tipTitle = UIBuild.Free(UIBuild.Label(tip, "Ten", 26f, TextAnchor.UpperLeft));
+            tipTitle.color = UIBuild.Gold;
+            tipTitle.fontStyle = FontStyles.Bold;
+            var t = tipTitle.rectTransform;
+            t.anchorMin = new Vector2(0f, 1f); t.anchorMax = Vector2.one; t.pivot = new Vector2(0.5f, 1f);
+            t.offsetMin = new Vector2(TipMargin, -TipMargin - TipTitle);
+            t.offsetMax = new Vector2(-TipMargin, -TipMargin);
+
+            tipBody = UIBuild.Free(UIBuild.Para(UIBuild.Label(tip, "Noi Dung", 18f, TextAnchor.UpperLeft)));
+            tipBody.lineSpacing = 4f;
+            var b = tipBody.rectTransform;
+            b.offsetMin = new Vector2(TipMargin, TipMargin);
+            b.offsetMax = new Vector2(-TipMargin, -TipMargin - TipTitle - TipGap);
+
+            tip.gameObject.SetActive(false);
+        }
+
+        void ShowTooltip(AbilityData data)
+        {
+            statLines.Clear();
+            data.AppendStats(statLines);
+            var sb = new System.Text.StringBuilder();
+            if (!string.IsNullOrEmpty(data.description)) sb.Append(L.T(data.description)).Append("\n\n");
+            sb.Append("<size=92%><color=#E9D8A6>");
+            for (int i = 0; i < statLines.Count; i++)
+                sb.Append(i > 0 ? "\n" : "").Append("• ").Append(statLines[i]);
+            sb.Append("</color></size>");
+
+            tipTitle.text = L.T(data.displayName);
+            tipBody.text = sb.ToString();
+            float bodyWidth = TipWidth - TipMargin * 2f;
+            float bodyHeight = tipBody.GetPreferredValues(tipBody.text, bodyWidth, 0f).y;
+            tip.sizeDelta = new Vector2(TipWidth, Mathf.Ceil(TipMargin * 2f + TipTitle + TipGap + bodyHeight));
+            tip.SetAsLastSibling();
+            tip.gameObject.SetActive(true);
         }
 
         // ------------------------------------------------------------ bấm chuột
@@ -85,51 +127,6 @@ namespace BachDang.UI
             abilities.BeginAim(index);
         }
 
-        /// <summary>
-        /// Chân dung bấm được: y như bấm vào thuyền Ngô Quyền — chọn ông (bấm lại
-        /// thì bỏ chọn). Vùng bấm là cả khung tròn, phủ một tấm trong suốt lên
-        /// trên vì mọi mảnh trong khung đều tắt raycast để không chặn chuột.
-        /// </summary>
-        void BindPortrait()
-        {
-            if (portrait == null) return;
-            if (selection == null) selection = Object.FindFirstObjectByType<CommanderSelection>();
-
-            portraitFrame = FindAncestor(portrait.transform, "Khung Anh Hung");
-            var host = portraitFrame != null ? (RectTransform)portraitFrame.transform : portrait.rectTransform;
-
-            var rect = UIBuild.Rect("Vung Bam", host);
-            rect.anchorMin = Vector2.zero;
-            rect.anchorMax = Vector2.one;
-            rect.offsetMin = rect.offsetMax = Vector2.zero;
-            rect.SetAsLastSibling();
-
-            var hit = rect.gameObject.AddComponent<Image>();
-            hit.color = new Color(0f, 0f, 0f, 0f);
-
-            var button = rect.gameObject.AddComponent<Button>();
-            button.targetGraphic = portrait;
-            button.navigation = new Navigation { mode = Navigation.Mode.None };
-            var c = button.colors;
-            c.normalColor = Color.white;
-            c.highlightedColor = new Color(1f, 0.95f, 0.8f, 1f);
-            c.selectedColor = Color.white;
-            c.pressedColor = new Color(0.7f, 0.66f, 0.6f, 1f);
-            c.fadeDuration = 0.08f;
-            button.colors = c;
-            button.onClick.AddListener(() => { if (selection != null) selection.Toggle(); });
-        }
-
-        static Image FindAncestor(Transform from, string name)
-        {
-            for (var t = from; t != null; t = t.parent)
-                if (t.name == name) return t.GetComponent<Image>();
-            return null;
-        }
-
-        CommanderSelection selection;
-        Image portraitFrame;
-
         void OnDestroy()
         {
             if (abilities != null) abilities.CastRejected -= OnRejected;
@@ -137,51 +134,17 @@ namespace BachDang.UI
 
         void Update()
         {
-            if (combat == null && abilities != null) abilities.TryGetComponent(out combat);
-
-            // Thuyền soái bị đánh chìm: mọi quân lệnh khoá tới khi ông ra lại.
-            bool isDown = combat != null && combat.IsDown;
-
             if (abilities != null)
                 foreach (var slot in slots)
                 {
                     var data = AbilityAt(slot.Index);
                     if (data == null) continue;
 
-                    slot.Refresh(data, abilities.CooldownRemaining(slot.Index), isDown,
+                    slot.Refresh(data, abilities.CooldownRemaining(slot.Index), false,
                                  abilities.Aiming == slot.Index);
                 }
 
-            // Vòng đồng quanh chân dung sáng vàng khi ông đang được chọn.
-            if (portraitFrame != null)
-                portraitFrame.color = selection != null && selection.IsSelected ? selectedFrame : Color.white;
-
-            UpdateHealth(isDown);
             UpdateMessage();
-        }
-
-        CommanderCombat combat;
-        float healthWidth;
-
-        // Health không phát sự kiện hồi máu (máu tự hồi), nên đọc mỗi khung.
-        void UpdateHealth(bool isDown)
-        {
-            if (portrait != null) portrait.color = isDown ? portraitDown : Color.white;
-
-            var health = combat != null ? combat.Health : null;
-            float ratio = isDown || health == null ? 0f : health.Normalized;
-
-            if (healthFill != null)
-                healthFill.sizeDelta = new Vector2(healthWidth * ratio, healthFill.sizeDelta.y);
-
-            if (healthImage != null)
-                healthImage.color = ratio < 0.3f ? healthLow : healthNormal;
-
-            if (healthText == null || health == null) return;
-
-            healthText.text = isDown
-                ? L.F("CHÌM — RA LẠI {0}s", Mathf.CeilToInt(combat.RespawnRemaining))
-                : Mathf.CeilToInt(health.Current) + " / " + Mathf.RoundToInt(health.MaxHealth);
         }
 
         void UpdateMessage()
@@ -195,26 +158,25 @@ namespace BachDang.UI
         }
 
         /// <summary>
-        /// Rê chuột lên ô quân lệnh thì dòng báo đọc mô tả của nó, giữ tới khi
-        /// con trỏ rời ô. Lý do từ chối đang hiện thì nhường nó.
+        /// Rê chuột lên ô quân lệnh thì hiện bảng mô tả: cách hoạt động và chỉ số,
+        /// giữ tới khi con trỏ rời ô. Dòng báo từ chối vẫn hiện riêng của nó.
         /// </summary>
         void OnSkillHover(int index, bool entered)
         {
-            if (messageText == null) return;
+            if (tip == null) return;
 
             if (entered)
             {
                 var data = AbilityAt(index);
-                if (messageTimer > 0f || data == null || string.IsNullOrEmpty(data.description)) return;
+                if (data == null) return;
                 describedIndex = index;
-                messageText.text = L.T(data.displayName) + ": " + L.T(data.description);
-                messageText.enabled = true;
+                ShowTooltip(data);
                 return;
             }
 
             if (describedIndex != index) return;
             describedIndex = -1;
-            if (messageTimer <= 0f) messageText.enabled = false;
+            tip.gameObject.SetActive(false);
         }
 
         void OnRejected(int index, string reason)

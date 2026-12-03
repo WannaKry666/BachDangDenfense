@@ -35,7 +35,7 @@ namespace BachDang.Core
         }
 
         /// <summary>Nhân máu thuyền địch thường.</summary>
-        public static float EnemyHealth => Pick(0.75f, 1f, 1.3f);
+        public static float EnemyHealth => Pick(0.7f, 1f, 1.2f);
 
         /// <summary>Nhân máu kỳ hạm.</summary>
         public static float FlagshipHealth => Pick(0.85f, 1f, 1.1f);
@@ -44,10 +44,10 @@ namespace BachDang.Core
         public static float Bounty => Pick(1.2f, 1f, 0.85f);
 
         /// <summary>Nhân quân lương lúc vào trận.</summary>
-        public static float StartingSupplies => Pick(1.25f, 1f, 0.85f);
+        public static float StartingSupplies => Pick(1.25f, 1f, 0.9f);
 
         /// <summary>Nhân khoảng cách giữa hai thuyền trong một nhóm — lớn hơn là thưa hơn, dễ thở hơn.</summary>
-        public static float SpawnSpacing => Pick(1.25f, 1f, 0.85f);
+        public static float SpawnSpacing => Pick(1.25f, 1f, 0.9f);
 
         public static string Label(Difficulty d) => d switch
         {

@@ -32,9 +32,22 @@ namespace BachDang.Gameplay
         /// thẳng loại nào hỏng — thứ stack trace trần của Unity không nói — và
         /// tiền đã trừ được hoàn lại.
         /// </summary>
-        public bool Build(BuildPad pad, TowerData data)
+        /// <summary>Trận đã phân thắng thua: thôi xây, nâng, bán — kể cả khi màn tổng kết không che chuột.</summary>
+        static bool MatchOver
         {
-            if (pad == null || data == null || !pad.IsFree) return false;
+            get
+            {
+                var d = MatchDirector.Instance;
+                return d != null && d.IsOver;
+            }
+        }
+
+        public bool Build(BuildPad pad, TowerData data) => Build(pad, data, false);
+
+        /// <param name="free">Không trừ quân lương (doanh trại tặng đầu trận); ô ghi FreeBuilt để bán không hoàn giá gốc.</param>
+        public bool Build(BuildPad pad, TowerData data, bool free)
+        {
+            if (pad == null || data == null || !pad.IsFree || MatchOver) return false;
 
             if (!pad.AvailableFor(data))
             {
@@ -49,8 +62,11 @@ namespace BachDang.Gameplay
                 return false;
             }
 
+            bool ambush = pad.AmbushFor(data);
+            int price = free ? 0 : data.Price(data.cost, ambush);
+
             var economy = EconomySystem.Instance;
-            if (economy != null && !economy.TrySpend(data.cost)) return false;
+            if (economy != null && price > 0 && !economy.TrySpend(price)) return false;
 
             GameObject instance = null;
 
@@ -64,7 +80,16 @@ namespace BachDang.Gameplay
                         "không gắn được component điều khiển cho loại " + data.kind);
 
                 placeable.Initialize(data, pad.Cell);
+                // Phục binh lau sậy: nấp tới khi triều rút (MatchDirector ra hiệu lệnh).
+                if (ambush && placeable is Tower tower)
+                {
+                    tower.MakeAmbush();
+                    // Dựng muộn, khi hiệu lệnh phục kích đã phát: vào trận là phục kích luôn.
+                    var director = MatchDirector.Instance;
+                    if (director != null && director.AmbushSignalled) tower.RevealAmbush(0f);
+                }
                 pad.Place(instance, data);
+                pad.FreeBuilt = free;
                 GameAudio.Play(Sfx.TowerBuild);
                 BuildPop.Play(instance);
                 return true;
@@ -75,7 +100,7 @@ namespace BachDang.Gameplay
                              + $"({data.kind}, prefab {data.prefab.name}) hỏng: {e}", data);
 
                 if (instance != null) Destroy(instance);
-                economy?.Refund(data.cost);
+                economy?.Refund(price);
                 pad.ResetState();
                 return false;
             }
@@ -89,15 +114,17 @@ namespace BachDang.Gameplay
         /// </summary>
         public IUpgradeable Upgrade(BuildPad pad)
         {
-            if (pad == null || pad.Occupant == null) return null;
+            if (pad == null || pad.Occupant == null || MatchOver) return null;
             var target = pad.Occupant.GetComponent<IUpgradeable>();
             var next = target?.NextUpgrade;
             if (next == null) return null;
 
-            var economy = EconomySystem.Instance;
-            if (economy != null && !economy.TrySpend(next.cost)) return null;
-
             var tower = target as Tower;
+            bool ambush = tower != null && tower.IsAmbush;
+            int price = pad.OccupantData != null ? pad.OccupantData.Price(next.cost, ambush) : next.cost;
+
+            var economy = EconomySystem.Instance;
+            if (economy != null && !economy.TrySpend(price)) return null;
             if (next.model == null || tower == null)
             {
                 target.TryUpgrade();
@@ -122,12 +149,20 @@ namespace BachDang.Gameplay
 
                 fresh.Initialize(data, pad.Cell);
                 fresh.RestoreUpgrades(level);
+                // Đổi hình vẫn giữ phục binh — và giữ cả trạng thái đã phục kích.
+                if (ambush)
+                {
+                    fresh.MakeAmbush();
+                    if (tower.AmbushStruck) fresh.RevealAmbush(0f);
+                }
 
                 var newHealth = instance.GetComponent<Health>();
                 if (newHealth != null) newHealth.SetNormalized(health);
 
                 var old = pad.Occupant;
+                bool free = pad.FreeBuilt;   // Place() xoá cờ tặng — đổi hình không phải xây mới
                 pad.Place(instance, data);
+                pad.FreeBuilt = free;
                 pad.UpgradeLevel = fresh.UpgradeLevel;
                 Destroy(old);
                 GameAudio.Play(Sfx.TowerUpgrade);
@@ -140,7 +175,7 @@ namespace BachDang.Gameplay
                              + $"(prefab {next.model.name}) hỏng: {e}", data);
 
                 if (instance != null) Destroy(instance);
-                economy?.Refund(next.cost);
+                economy?.Refund(price);
                 return null;
             }
         }
@@ -150,16 +185,19 @@ namespace BachDang.Gameplay
         /// </summary>
         public int Sell(BuildPad pad)
         {
-            if (pad == null || pad.IsFree || pad.OccupantData == null) return 0;
+            if (pad == null || pad.IsFree || pad.OccupantData == null || MatchOver) return 0;
 
             var data = pad.OccupantData;
 
             // Hoàn cả tiền nâng cấp đã bỏ ra, cùng một tỷ lệ. Không hoàn thì
             // nâng cấp thành cái bẫy: lỡ xây nhầm chỗ là mất trắng.
-            float spent = data.cost;
+            var builtTower = pad.Occupant != null ? pad.Occupant.GetComponent<Tower>() : null;
+            bool ambush = builtTower != null && builtTower.IsAmbush;
+            // Công trình được tặng: chỉ hoàn phần nâng cấp, không hoàn giá gốc chưa từng trả.
+            float spent = pad.FreeBuilt ? 0f : data.Price(data.cost, ambush);
             if (data.upgrades != null)
                 for (int i = 0; i < pad.UpgradeLevel && i < data.upgrades.Length; i++)
-                    spent += data.upgrades[i].cost;
+                    spent += data.Price(data.upgrades[i].cost, ambush);
 
             int refund = Mathf.RoundToInt(spent * data.sellRefund);
             EconomySystem.Instance?.Refund(refund);

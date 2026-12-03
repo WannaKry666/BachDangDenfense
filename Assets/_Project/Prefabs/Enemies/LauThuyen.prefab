@@ -1876,7 +1876,7 @@ MonoBehaviour:
   m_Script: {fileID: 11500000, guid: ccb5a9e8ee8d122449c8f8023563acee, type: 3}
   m_Name: 
   m_EditorClassIdentifier: BachDang.Gameplay::BachDang.Gameplay.ShipGunner
-  damage: 12
+  damage: 18
   fireRate: 0.5
   rangeInCells: 5
 --- !u!114 &5811800413492539700

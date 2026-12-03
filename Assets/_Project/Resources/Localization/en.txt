@@ -19,25 +19,16 @@ Dầu lửa	Fire Oil
 Giáp mạn	Hull Armor
 Tên lửa kép	Twin Fire Arrows
 Thêm thuyền	Extra Boat
-Đợt 1 — Dò đường	Wave 1 — Scouting
-Đợt 2 — Thăm dò	Wave 2 — Probing
-Đợt 3 — Dồn dập	Wave 3 — Onslaught
-Đợt 4 — Giáp sắt	Wave 4 — Ironclad
-Đợt 5 — Bốn lạch	Wave 5 — Four Channels
-Đợt 6 — Lâu thuyền	Wave 6 — Tower Ships
-Đợt 7 — Nghẹt thở	Wave 7 — Breathless
 Đợt 8 — KỲ HẠM HOẰNG THÁO	Wave 8 — HOẰNG THÁO'S FLAGSHIP
 Nổ diện rộng. Đạn bay tới chỗ đoán trước rồi nổ — trị thuyền lớn chậm, thường trượt thuyền nhỏ nhanh. Chỉ đặt được trên gò cao.	Area blast. Shots land where the target is predicted to be — great against big slow ships, often misses small fast ones. High ground only.
 Rẻ, đánh đơn mục tiêu, gần như vô dụng trước giáp. Bậc 2 hoá thành Nỏ liên châu: xuyên giáp hoàn toàn, câu trả lời cho Lâu thuyền.	Cheap, single target, nearly useless against armor. Tier 2 becomes the Repeating Crossbow: fully armor-piercing, the answer to Tower Ships.
 Sát thương theo thời gian. Khắc thuyền gỗ, vô hiệu trước thuyền bọc da.	Damage over time. Counters wooden ships, useless against hide-covered ones.
 Thả ba thuyền nhỏ ra cặp mạn thuyền địch. Không giết — chỉ giữ chúng đứng im. Thuyền bị chặn là thuyền vẫn còn trong sông lúc nước rút.	Sends three small boats to grapple enemy ships. They don't kill — they hold them in place. A blocked ship is a ship still in the river when the tide ebbs.
-Thuyền soái phóng loạt tên lửa xuống vùng 4 ô, thắp biển lửa cháy 6 giây trên mặt sông. Thuyền địch trúng tên hoặc đi vào vùng lửa bốc cháy 15 sát thương/giây trong 6 giây. Thuyền bọc da gần như không cháy.	The command ship looses a volley of fire arrows over 4 tiles, setting the river ablaze for 6 seconds. Enemy ships hit or sailing into the fire burn for 15 damage/s for 6 seconds. Hide-covered ships barely burn.
-Trong 8 ô quanh thuyền soái: tháp +40% nhịp bắn; thuyền ta hồi đầy máu và không bị đánh chìm trong 8 giây.	Within 8 tiles of the command ship: towers +40% fire rate; our boats heal fully and cannot be sunk for 8 seconds.
 Bán	Sell
 Bắt đầu	Start
 Bước 1	Step 1
 Chơi lại	Play again
-CỌC BẠCH ĐẰNG	BẠCH ĐẰNG STAKES
+TRẬN BẠCH ĐẰNG	BATTLE OF BẠCH ĐẰNG
 ĐANG DÀN TRẬN…	FORMING THE BATTLE LINE…
 Esc để đóng	Esc to close
 LÁ CỜ  0	FLAGS  0
@@ -66,10 +57,7 @@ Chưa chơi lần nào	Not played yet
 Năm 938, Ngô Quyền đánh tan thuỷ quân Nam Hán trên sông Bạch Đằng, chấm dứt hơn một nghìn năm Bắc thuộc.	In 938, Ngô Quyền crushed the Southern Han fleet on the Bạch Đằng River, ending over a thousand years of Chinese rule.
 Quân ta đóng cọc gỗ đầu bịt sắt xuống lòng sông. Triều lên, nước che kín cọc; triều rút, cọc trồi lên như một bức tường.	Our troops drove iron-tipped wooden stakes into the riverbed. At high tide the water hid them; at low tide they rose like a wall.
 Ngô Quyền cho thuyền nhẹ ra khiêu chiến lúc triều lên, giả thua để nhử hạm đội của Hoằng Tháo vào sâu bãi cọc.	At high tide, Ngô Quyền sent light boats to provoke the enemy, feigning defeat to lure Hoằng Tháo's fleet deep into the stakes.
-Hoằng Tháo — con vua Nam Hán — tử trận trên sông Bạch Đằng. Năm sau, Ngô Quyền xưng vương, đóng đô ở Cổ Loa.	Hoằng Tháo, son of the Southern Han emperor, died on the Bạch Đằng. The next year, Ngô Quyền proclaimed himself king, ruling from Cổ Loa.
-Giết sớm là sai: thuyền chìm ở thượng lưu hoặc bị cọc đâm được thưởng nhiều quân lương hơn.	Killing early is a mistake: ships sunk upstream or impaled on stakes give more supplies.
-Kỳ hạm chỉ ăn 15% sát thương khi tiến vào. Nó thua lúc RÚT — khi nước rút, cọc trồi lên.	The flagship takes only 15% damage on the way in. It falls on the RETREAT — when the tide ebbs and the stakes rise.
-Doanh trại thả thuyền nhỏ ra chặn địch — thuyền bị chặn là thuyền còn nằm trong sông lúc nước rút.	Barracks launch small boats to block the enemy — a blocked ship is a ship still in the river when the tide ebbs.
+Kỳ hạm Hoằng Tháo chỉ bị trầy xước và không ai chặn nổi. Tới Ô Nước Kiệt thì nước cạn, nó mắc cọc. Mất hết cờ mới là thua.	Hoằng Tháo's flagship only takes scratches and cannot be blocked. At the Low-Water Bend the river runs dry and it is caught on the stakes. You lose only when every flag is gone.
 Nhấn Space để tạm dừng mà vẫn xây được. Nhấn G để gọi đợt sớm và nhận thêm quân lương.	Press Space to pause and keep building. Press G to call a wave early for bonus supplies.
 Cài đặt	Settings
 CÀI ĐẶT	SETTINGS
@@ -116,13 +104,11 @@ Xem chỉ số, nâng cấp, bán	View stats, upgrade, sell
 Bấm doanh trại, rồi bấm mặt nước	Click barracks, then click water
 Dời điểm tập kết thuỷ quân	Move marines' rally point
 CHỈ HUY	COMMAND
-Bấm Ngô Quyền, rồi bấm chỗ đến	Click Ngô Quyền, then click a destination
-Điều Ngô Quyền — tháp gần ông bắn nhanh hơn	Move Ngô Quyền — nearby towers fire faster
 Bấm thuyền quân ta, rồi bấm chỗ đến	Click an allied boat, then click a destination
 Điều cả nhóm thuyền của một doanh trại	Move a barracks' whole boat group
 Bỏ chọn	Deselect
 1 – 2	1 – 2
-Ra quân lệnh (có hồi chiêu, trong tầm soái kỳ)	Issue orders (cooldown, within command flag range)
+Ra quân lệnh (có hồi chiêu, thả ở đâu cũng được)	Issue orders (cooldown, anywhere on the river)
 TRẬN ĐÁNH	BATTLE
 G	G
 Ra quân / gọi đợt sớm (thưởng quân lương)	Launch / call wave early (bonus supplies)
@@ -137,7 +123,7 @@ Mở / đóng bảng này	Open / close this panel
 Giới thiệu	Credits
 GIỚI THIỆU	CREDITS
 TRÒ CHƠI	GAME
-Cọc Bạch Đằng	Bạch Đằng Stakes
+Trận Bạch Đằng	Battle of Bạch Đằng
 Trận Bạch Đằng năm 938 — Ngô Quyền đại phá thuỷ quân Nam Hán	The Battle of Bạch Đằng, 938 — Ngô Quyền routs the Southern Han fleet
 Thiết kế & lập trình	Design & programming
 nghuynhdangkhoixyz@gmail.com	nghuynhdangkhoixyz@gmail.com
@@ -160,34 +146,20 @@ Be Vietnam Pro	Be Vietnam Pro
 The Be Vietnam Pro Project Authors · SIL Open Font License 1.1	The Be Vietnam Pro Project Authors · SIL Open Font License 1.1
 Kỷ lục: thắng với {0} lá cờ	Best: won with {0} flags
 Chưa thắng lần nào · đợt xa nhất {0}	No wins yet · furthest wave {0}
-HẠM ĐỘI NAM HÁN TAN TRÊN BÃI CỌC	THE SOUTHERN HAN FLEET BREAKS ON THE STAKES
 HOẰNG THÁO THOÁT KHỎI BÃI CỌC	HOẰNG THÁO ESCAPES THE STAKES
 PHÒNG TUYẾN VỠ TRƯỚC KHI NƯỚC KỊP RÚT	THE LINE BROKE BEFORE THE TIDE COULD EBB
-Giữ được {0} lá cờ qua trọn {1} đợt — {2}/3 sao.	Held {0} flags through all {1} waves — {2}/3 stars.
-Vỡ ở đợt {0}/{1}.	Broken at wave {0}/{1}.
 Độ khó {0} · {1}	Difficulty {0} · {1}
 Kỷ lục: thắng với {0} lá cờ ({1}/3 sao)	Best: won with {0} flags ({1}/3 stars)
-Quân lương còn lại: {0}	Supplies left: {0}
 TẠM DỪNG — vẫn xây được · Space để chạy tiếp	PAUSED — you can still build · Space to resume
 Nhấn H hoặc ? để xem cách điều khiển	Press H or ? to see the controls
 Bước 1 — Dựng một căn cứ	Step 1 — Build a tower
-Chọn một loại căn cứ ở THANH XÂY góc dưới bên phải. Những ô đặt được sẽ sáng lên trên bờ và trên cồn; bấm một ô để dựng.	Pick a tower type from the BUILD BAR at the bottom right. Valid spots light up on the banks and islets; click one to build.
-Bước 2 — Dựng thêm một căn cứ nữa	Step 2 — Build another tower
-Một căn cứ không giữ nổi cả dòng sông. Ô nào khoá được nhiều luồng nhất thì đáng tiền nhất. Dựng xong là hạm đội kéo tới — hoặc bấm RA QUÂN khi đã sẵn sàng.	One tower can't hold a whole river. The spot that covers the most channels is worth the most. Once built, the fleet arrives — or press LAUNCH when you're ready.
-Bước 3 — Nhìn xuống lòng sông	Step 3 — Look at the riverbed
-Bãi cọc đã cắm sẵn dưới đáy, và nó đang ngủ. Đợi thuyền giặc đầu tiên vào bãi — nước sắp rút thử một lần.	The stakes are already planted on the bottom, lying dormant. Wait for the first enemy ship to enter — the tide is about to ebb once as a test.
-Bãi cọc đã cắm sẵn dưới đáy, và nó đang ngủ. Việc của bạn không phải là giết sạch — mà là SỐNG tới lúc nước rút, khi bãi cọc thức dậy.	The stakes are already planted on the bottom, lying dormant. Your job isn't to kill everything — it's to SURVIVE until the ebb, when the stakes wake.
 Xong. Căn cứ sẽ tự bắn mọi thứ đi ngang qua.	Done. Towers fire at anything that passes by.
-Xong. Giữ cho chúng đừng vượt qua phòng tuyến.	Done. Keep them from getting past your line.
-Nước rút — cọc trồi lên xé thuyền! Tới NƯỚC RÚT LỚN, cả bãi cọc sẽ như vậy. Việc của bạn là SỐNG tới lúc đó.	The tide ebbs — stakes rise and tear ships apart! At the GREAT EBB, every stake will do this. Your job is to SURVIVE until then.
-Đó chính là kế của Ngô Quyền: nhử chúng vào, cầm chân chúng, rồi để nước rút kết liễu.	That was Ngô Quyền's plan: lure them in, hold them there, and let the ebb finish them.
 Không còn ô trống nào dựng được {0}.	No free spot left to build {0}.
 Thả vào một ô sáng để dựng {0}  ·  thả chỗ khác để huỷ	Drop on a lit spot to build {0}  ·  drop elsewhere to cancel
 Bấm hoặc kéo vào một ô sáng để dựng {0}  ·  chuột phải hoặc Esc để huỷ	Click or drag onto a lit spot to build {0}  ·  right-click or Esc to cancel
 còn {0} chỗ	{0} spots left
 hết chỗ	no spots
 Tối đa	Max
-CHÌM — RA LẠI {0}s	SUNK — BACK IN {0}s
 ĐỢT {0}/{1}	WAVE {0}/{1}
 XÂY: chờ lệnh ra quân	BUILD: awaiting launch order
 XÂY: {0}s	BUILD: {0}s
@@ -201,15 +173,12 @@ GỌI\nSỚM\n[G]	CALL\nEARLY\n[G]
 GỌI ĐỢT SỚM  +{0}  [G]	CALL WAVE EARLY  +{0}  [G]
 GỌI ĐỢT SỚM  [G]	CALL WAVE EARLY  [G]
 Bỏ qua thời gian xây, nhận thêm quân lương.	Skip the build time and earn extra supplies.
-NƯỚC RÚT — CỌC ĐANG XÉ	EBB — STAKES TEARING
 DIỄN TẬP — NƯỚC RÚT NGẮN	DRILL — SHORT EBB
 CHỜ LỆNH RA QUÂN	AWAITING LAUNCH ORDER
-NƯỚC RÚT SAU	GREAT EBB IN
 giữ vững	held firm
 cọc ×{0}	stakes ×{0}
 thượng lưu ×{0}	upstream ×{0}
 đã bào	worn down
-Thuyền soái bị đánh chìm — ra lại sau {0:F0}s	Command ship sunk — back in {0:F0}s
 Còn hồi {0:F0}s	Cooldown {0:F0}s
 Chỉ vào trong bản đồ	Target inside the map
 Quá xa soái kỳ	Too far from the commander
@@ -221,3 +190,125 @@ Trận đang đánh sẽ bị bỏ, mọi tiến trình của ván này sẽ m�
 Về menu	Leave
 Ở lại	Stay
 Chơi lại từ đầu?	Restart from the beginning?
+# --- Gameplay bám sử (2026-10-21, docs/PLAN-Gameplay-BamSu-TD.md) ---
+Đợt 1 — Tiền quân dò đường	Wave 1 — Vanguard Scouts
+Đợt 2 — Thuyền chiến thăm dò	Wave 2 — Probing War Junks
+Đợt 3 — Triều lên, giặc tràn vào	Wave 3 — The Flood Tide Brings Them In
+Đợt 4 — Chủ lực Nam Hán	Wave 4 — Southern Han Main Force
+Đợt 5 — Tràn bốn lạch	Wave 5 — Into All Four Channels
+Đợt 6 — Lâu thuyền áp sát	Wave 6 — Tower Ships Close In
+Đợt 7 — Đỉnh triều	Wave 7 — High Tide
+NƯỚC CẠN — ĐÓNG CỌC	LOW WATER — DRIVING STAKES
+TRIỀU ĐANG LÊN — CỌC CHÌM	TIDE RISING — STAKES SUBMERGE
+ÁP MẠN BẮT HOẰNG THÁO	BOARD AND SEIZE HOẰNG THÁO
+Xong — triều lên	Done — let the tide rise
+Sa bẫy: {0} thuyền mắc giữa bãi cọc	Trapped: {0} boats caught in the stake field
+sa bẫy ×{0}	trapped ×{0}
+HOẰNG THÁO TRỐN THOÁT KHỎI KỲ HẠM MẮC CỌC	HOẰNG THÁO SLIPPED AWAY FROM HIS IMPALED FLAGSHIP
+Lưu Cung ở Hải Môn nghe tin bại trận, rút quân về nước. Năm 939 Ngô Quyền xưng vương, đóng đô Cổ Loa.	At Hải Môn, Liu Gong heard of the defeat and withdrew. In 939 Ngô Quyền proclaimed himself king, with his capital at Cổ Loa.
+Triều lên đã che kín cọc. Chọn một loại căn cứ ở THANH XÂY góc dưới bên phải, bấm một ô sáng trên bờ để dựng. Hạm đội Nam Hán sắp vào cửa sông.	The rising tide has hidden the stakes. Pick a stronghold from the BUILD BAR at the bottom right and click a lit slot on the bank. The Southern Han fleet is about to enter the river mouth.
+Quân ta liều chết xông lên — đừng để Hoằng Tháo tới đài chỉ huy!	Our troops charge without fear — don't let Hoằng Tháo reach the command post!
+đã dùng	used
+Kiều Công Tiễn giết Dương Đình Nghệ rồi cầu viện Nam Hán. Ngô Quyền kéo quân diệt Công Tiễn trước khi thuỷ quân Hoằng Tháo kịp sang.	Kiều Công Tiễn murdered Dương Đình Nghệ and called on the Southern Han for help. Ngô Quyền destroyed Công Tiễn before Hoằng Tháo's fleet could arrive.
+Quân ta bắt được Hoằng Tháo — con vua Nam Hán — và giết đi. Lưu Cung ở Hải Môn nghe tin, rút quân về nước.	Our troops captured and slew Hoằng Tháo, son of the Southern Han emperor. Hearing the news at Hải Môn, Liu Gong withdrew.
+Bãi cọc đã cắm sẵn từ trước trận. Triều cao thì cọc chìm; từ đợt 6 triều rút dần, cọc trồi lên — nước càng cạn, cọc xé càng mạnh.	The stakes are planted before the battle. At high tide they lie hidden; from wave 6 the tide falls and they rise — the lower the water, the harder they tear.
+Enter / Esc / chuột trái để bỏ qua	Enter / Esc / left click to skip
+Bước 2 — Cài phục binh	Step 2 — Set an ambush
+Bước 3 — Triều rút, quân ta phản công	Step 3 — The ebb: our counterattack
+Thuyền nhẹ khiêu chiến rồi giả thua, dụ giặc vào sâu: thuyền nào nằm quá bãi cọc lúc triều rút là sa bẫy — thưởng gấp đôi.	Light boats taunt the enemy and feign retreat, drawing them in deep: any boat past the stakes when the tide ebbs is trapped — double bounty.
+Kỳ hạm mắc cọc thì quân ta tự tổng phản công: thuyền ta áp mạn, giữ đủ lâu là bắt được Hoằng Tháo.	When the flagship is caught on the stakes our forces counterattack on their own: our boats board it, and if they hold long enough Hoằng Tháo is taken.
+Phục binh lau sậy: {0} tháp — sẽ phục kích, bắn mạnh gấp bội khi triều rút	Reed ambush: {0} towers — they will strike far harder when the tide ebbs
+Dựng tháp cạnh lau sậy để cài phục binh: bắn như thường, triều rút thì phục kích	Build towers beside the reeds to set an ambush: they fire as usual, then strike at the ebb
+Ô xanh lam cạnh lau sậy = PHỤC BINH: bắn như thường, triều rút thì phục kích — bắn mạnh gấp bội	Blue slots beside the reeds = AMBUSH: fires as usual, then strikes far harder when the tide ebbs
+Dựng tháp ở ô xanh lam cạnh lau sậy (đang nhấp nháy): phục binh bắn ngay như tháp thường, và tới lúc triều rút sẽ phục kích — bắn mạnh gấp bội.	Build a tower on a blue slot beside the reeds (blinking): the ambush fires right away like any tower, and when the tide ebbs it strikes far harder.
+Phục binh đã cài. Đó chính là kế của Ngô Quyền: nhử chúng vào sâu, cầm chân chúng, rồi để nước rút kết liễu.	The ambush is set. That is Ngô Quyền's plan: lure them in deep, hold them there, and let the ebb finish them.
+Tháp dựng cạnh lau sậy là phục binh: bắn ngay như tháp thường, tới lúc triều rút thì phục kích, bắn mạnh gấp bội.	Towers beside the reeds are ambushers: they fire right away like any tower, and strike far harder when the tide ebbs.
+Quét chuột trái lên lòng sông để cắm · Shift/chuột phải để nhổ
+The gold line is the flagship channel — when done, press TIDE IN [G] at the top right
+# Hồi III bản 2026-10-22 — đánh chìm kỳ hạm
+Soái kỳ gãy đổ — quân ta bắt được Hoằng Tháo.	The command banner falls — our men seize Hoằng Tháo.
+Quân Nam Hán tan vỡ trên sông Bạch Đằng.	The Southern Han fleet is broken on the Bạch Đằng.
+HOẰNG THÁO TỬ TRẬN — HẠM ĐỘI NAM HÁN TAN TRÊN SÔNG BẠCH ĐẰNG	HOẰNG THÁO SLAIN — THE SOUTHERN HAN FLEET BROKEN ON THE BẠCH ĐẰNG
+Nước rút, cọc trồi lên, giặc mắc cạn. Hết giờ đếm ngược thì thủy quân sau tuyến cờ ùa ra đánh chìm kỳ hạm — giữ cho phòng tuyến đứng vững tới lúc đó.	The tide ebbs, the stakes rise, the enemy runs aground. When the countdown ends our boats behind the flag line pour out to sink the flagship — hold the line until then.
+KỲ HẠM CHƯA MẮC CỌC	FLAGSHIP NOT YET ON THE STAKES
+QUÂN TA TỔNG PHẢN CÔNG — đánh chìm kỳ hạm Hoằng Tháo!	GENERAL COUNTERATTACK — sink Hoằng Tháo's flagship!
+PHÒNG TUYẾN VỠ — HẾT CỜ	THE LINE BREAKS — NO FLAGS LEFT
+KỲ HẠM HOẰNG THÁO VƯỢT TỚI ĐÀI CHỈ HUY	HOẰNG THÁO'S FLAGSHIP REACHES THE COMMAND POST
+KỲ HẠM KHÔNG MẮC CỌC — HOẰNG THÁO THOÁT	THE FLAGSHIP NEVER HIT THE STAKES — HOẰNG THÁO ESCAPES
+NƯỚC LÊN LẠI TRƯỚC KHI ĐÁNH CHÌM ĐƯỢC KỲ HẠM	THE TIDE TURNED BEFORE THE FLAGSHIP COULD BE SUNK
+Lần sau: dựng thêm tháp sát khúc sông hẹp, cài phục binh cạnh lau sậy.	Next time: build more towers by the narrows and hide ambushers beside the reeds.
+Lần sau: cắm cọc dày sau mũi đảo — chỗ kỳ hạm nằm khi nước rút, nơi hai luồng gặp nhau.	Next time: plant stakes thickly past the island tip — where the flagship sits when the tide ebbs, where the two channels meet.
+Lần sau: cắm thêm cọc quanh kỳ hạm để nó bị xé nhanh hơn, dựng doanh trại thủy quân gần cửa sông.	Next time: add stakes around the flagship so it tears faster, and build naval barracks near the river mouth.
+# 2026-10-26: chuỗi còn thiếu (kiểm bằng LocCoverageTests)
+THẮNG	VICTORY
+THUA	DEFEAT
+KỲ HẠM KHÔNG CÓ CỌC CHẶN	NO STAKES BEFORE THE FLAGSHIP
+NƯỚC KIỆT SAU	LOW WATER IN
+Triều rút — cọc trồi {0}/{1} dải: thuyền trên cọc chậm {2}%, bị xé {3} máu/giây	Ebb tide — {0}/{1} stake bands showing: ships over stakes are {2}% slower and lose {3} HP/s
+Chưa vào trận	The battle has not started yet
+cọc: chậm {0}%, xé {1} máu/giây	stakes: {0}% slower, {1} HP/s torn
+Đã đổi ngôn ngữ	Language changed
+Chữ đã hiện trên màn hình giữ ngôn ngữ cũ tới khi chơi lại. Chơi lại ngay? Trận đang đánh sẽ bị bỏ.	Text already on screen stays in the old language until you restart. Restart now? The current battle will be abandoned.
+Để sau	Later
+# ---- Lời thuyết minh (Resources/VO/lines.txt) và phim tranh — bản văn phong sử 2026-10-27
+Lời thuyết minh	Narration
+Enter / chuột trái: tiếp · Esc: bỏ qua	Enter / left click: next · Esc: skip
+Hơn một nghìn năm, đất Giao Châu chịu ách đô hộ phương Bắc. Bao lớp người ngã xuống, song chí tự chủ chưa từng nguội tắt.	For more than a thousand years, Giao Châu lay under northern rule. Generation after generation fell, yet the will to rule themselves never cooled.
+Năm Tân Mão, 931, Dương Đình Nghệ dấy binh ở Ái Châu, đánh đuổi quân Nam Hán, tự xưng Tiết độ sứ, giữ quyền tự chủ.	In the year of Tân Mão, 931, Dương Đình Nghệ raised troops in Ái Châu, drove out the Southern Han, named himself Military Governor and held the land's self-rule.
+Năm Đinh Dậu, 937, nha tướng Kiều Công Tiễn phản chủ, giết Dương Đình Nghệ, cướp lấy quyền bính.	In the year of Đinh Dậu, 937, his officer Kiều Công Tiễn betrayed his lord, slew Dương Đình Nghệ and seized power.
+Ngô Quyền, tướng cũ và cũng là con rể họ Dương, từ Ái Châu kéo quân ra hỏi tội. Công Tiễn khiếp sợ, sai người đem của đút sang cầu cứu Nam Hán.	Ngô Quyền, Dương's old general and son-in-law, marched from Ái Châu to call the traitor to account. Terrified, Công Tiễn sent bribes to the Southern Han and begged for aid.
+Vua Nam Hán là Lưu Cung toan nhân loạn mà lấy nước ta, phong con là Hoằng Tháo làm Giao Vương, cầm thủy quân sang trước; còn mình đóng quân ở Hải Môn làm thanh viện. Quân Hán chưa tới, Ngô Quyền đã giết xong Công Tiễn.	The Southern Han emperor Liu Gong meant to seize our land amid the turmoil. He made his son Hongcao Prince of Giao and sent him ahead with the navy, while he himself camped at Haimen in support. Before the Han arrived, Ngô Quyền had already slain Công Tiễn.
+Ngô Quyền bảo các tướng rằng: Hoằng Tháo là đứa trẻ khờ dại, đem quân từ xa tới, quân lính còn mỏi mệt, lại mất kẻ nội ứng, đã mất vía trước rồi. Quân ta sức khỏe, địch với quân mỏi, tất phá được.	Ngô Quyền told his generals: Hongcao is a foolish boy. He brings troops from afar, still weary, and has lost his man inside; his nerve is gone already. Our men are fresh against tired men — we will surely break them.
+Bèn sai đẽo cọc lớn, vạt nhọn đầu, bịt sắt, đóng ngầm khắp cửa biển Bạch Đằng. Cuối năm Mậu Tuất, 938, chiến thuyền Nam Hán kéo vào cửa biển.	So he had great stakes hewn, sharpened and capped with iron, and driven hidden across the mouth of the Bạch Đằng. Late in the year of Mậu Tuất, 938, the Southern Han warships sailed into the estuary.
+Nhân lúc triều rút, quân ta đẽo gỗ lớn, vạt nhọn đầu, bịt sắt, đóng ngầm xuống lòng sông.	While the tide is out, our men hew great stakes, sharpen and cap them with iron, and drive them hidden into the riverbed.
+Chỗ hai dòng hợp lại, cọc đóng dày nhất, chờ thuyền tướng giặc.	Where the two streams meet, the stakes stand thickest, waiting for the enemy commander's ship.
+Triều đã lên, bãi cọc chìm dưới nước. Ngô Quyền sai thuyền nhẹ ra cửa biển khiêu chiến, nhử giặc vào sâu.	The tide is in and the stakes lie under water. Ngô Quyền sends light boats out to the estuary to challenge the enemy and lure them deep inside.
+Nước triều bắt đầu rút. Đầu cọc bịt sắt dần nhô lên, sát lòng thuyền giặc.	The tide begins to ebb. The iron-capped stakes rise slowly, close beneath the enemy hulls.
+Hoằng Tháo đích thân thúc chiến thuyền tiến vào. Quân ta giữ vững phòng tuyến, đợi triều rút cạn.	Hongcao drives his warships in himself. Hold the line and wait for the tide to run out.
+Thuyền giặc mắc cọc — Hoằng Tháo cầu viện binh ngoài biển. Giữ vững phòng tuyến!	The enemy ship is caught on the stakes — Hongcao calls for reinforcements from the sea. Hold the line!
+Ngô Quyền sai thuyền nhẹ ra tận cửa biển khiêu chiến.	Ngô Quyền sends light boats right out to the estuary to challenge the enemy.
+Hai bên giao tranh — lâu thuyền Nam Hán ồ ạt dồn lên.	The two sides clash — the Southern Han tower ships surge forward.
+Thuyền ta giả thua lui chạy. Giặc hăng hái đuổi theo, vượt qua bãi cọc ngầm dưới nước.	Our boats feign defeat and fall back. The enemy gives eager chase, right over the stakes hidden under water.
+Triều rút — thuyền Hoằng Tháo mắc cứng trên bãi cọc!	The tide ebbs — Hongcao's ship is stuck fast on the stakes!
+Ngô Quyền đứng trên đài chỉ huy, truyền lệnh nổi trống: toàn quân phản công!	Ngô Quyền stands on the command tower and orders the drums beaten: the whole army counterattacks!
+Phục binh hai bờ đổ tên như mưa xuống chiến thuyền Nam Hán.	Ambushers on both banks pour arrows like rain onto the Southern Han warships.
+Thuyền giặc mắc chặt giữa bãi cọc. Thủy quân ta áp mạn đánh vào.	The enemy ship is caught fast among the stakes. Our marines come alongside and storm it.
+Soái kỳ gãy đổ — Hoằng Tháo tử trận.	The commander's banner falls — Hongcao is slain.
+Quân Nam Hán tan vỡ trên sông Bạch Đằng.	The Southern Han army breaks apart on the Bạch Đằng.
+Nước triều rút gấp, thuyền giặc đều mắc cọc mà lật úp, rối loạn tan chạy; quân lính chết đuối quá nửa. Quân ta thừa thắng, bắt được Hoằng Tháo, giết đi.	The tide ran out fast. The enemy ships all struck the stakes and capsized, and the men fled in confusion; more than half of them drowned. Pressing the victory, our army captured Hongcao and put him to death.
+Vua Hán ở Hải Môn nghe tin con chết, thương khóc, thu nhặt quân lính còn sót, rút về nước.	At Haimen the Han emperor heard his son was dead. Weeping, he gathered what was left of his troops and went home.
+Mùa xuân năm Kỷ Hợi, 939, Ngô Quyền xưng vương, đóng đô ở Cổ Loa, đặt trăm quan, chế định triều nghi, phẩm phục.	In the spring of Kỷ Hợi, 939, Ngô Quyền proclaimed himself king, made Cổ Loa his capital, appointed the hundred officials and set the rites and robes of the court.
+Trận Bạch Đằng chấm dứt hơn nghìn năm Bắc thuộc, mở ra thời kỳ độc lập lâu dài cho nước nhà.	The Battle of Bạch Đằng ended more than a thousand years of northern rule and opened a long age of independence for the nation.
+TỔNG PHẢN CÔNG	GENERAL COUNTERATTACK
+HOẰNG THÁO SẮP VÀO SÔNG	HOẰNG THÁO IS ABOUT TO ENTER THE RIVER
+TRIỀU RÚT · CỌC TRỒI {0}/{1}	EBB TIDE · STAKES SHOWING {0}/{1}
+HỒI {0} · NƯỚC KIỆT SAU	ACT {0} · LOW WATER IN
+# Màn kết thúc hai nhịp: thành tích → chiến báo (2026-10-27)
+ĐẠI THẮNG	GREAT VICTORY
+THẤT THỦ	DEFEAT
+KỶ LỤC MỚI	NEW RECORD
+CHIẾN BÁO	BATTLE REPORT
+Bấm để xem chiến báo	Click to see the battle report
+Bắt được Hoằng Tháo	Capture Hoằng Tháo
+Giữ từ 50% số cờ	Keep at least 50% of flags
+Giữ từ 85% số cờ · quá nửa thuyền sa bẫy chết đuối	Keep 85% of flags · over half the trapped boats drowned
+Cầm cự tới đợt {0}/{1}	Held out until wave {0}/{1}
+Cờ giữ được	Flags kept
+Đợt	Waves
+Thuyền bị diệt	Boats destroyed
+Cọc đánh chìm	Sunk by stakes
+Thuyền sa bẫy	Boats trapped
+Chết đuối giữa bãi cọc	Drowned among the stakes
+Lọt qua phòng tuyến	Slipped through
+Chiến công lúc nước rút	Ebb-tide merit
+Quân lương còn lại	Supplies left
+Áp mạn bắt Hoằng Tháo sau khi mắc cọc	Boarded Hoằng Tháo's flagship after it stuck
+{0} giây	{0} s
+Hồi chiêu: {0} giây	Cooldown: {0} s
+Chọn chỗ bất kỳ trên bản đồ — vùng lửa bán kính {0} ô	Target anywhere on the map — fire zone radius {0} cells
+Vò lửa chạm nước: {0} sát thương lửa	Fire pots hit the water: {0} fire damage
+Cháy: {0} sát thương/giây trong {1} giây	Burning: {0} damage/s for {1} s
+Biển lửa giữ {0} giây — thuyền đi vào sau cũng bén lửa	The fire field lasts {0} s — ships sailing in later catch fire too
+Toàn bản đồ — bấm là ra, không cần chọn chỗ	Whole map — instant, no target needed
+Mọi tháp: nhịp bắn +{0}% trong {1} giây	All towers: +{0}% fire rate for {1} s
+Mọi thuyền ta: hồi đầy máu, không bị đánh chìm trong {0} giây	All our boats: fully healed and unsinkable for {0} s

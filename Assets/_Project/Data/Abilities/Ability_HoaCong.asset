@@ -13,20 +13,15 @@ MonoBehaviour:
   m_Name: Ability_HoaCong
   m_EditorClassIdentifier: BachDang.Gameplay::BachDang.Gameplay.FireAttackAbility
   displayName: "H\u1ECFa c\xF4ng"
-  description: "Thuy\u1EC1n so\xE1i ph\xF3ng lo\u1EA1t t\xEAn l\u1EEDa xu\u1ED1ng
-    v\xF9ng 4 \xF4, th\u1EAFp bi\u1EC3n l\u1EEDa ch\xE1y 6 gi\xE2y tr\xEAn m\u1EB7t
-    s\xF4ng. Thuy\u1EC1n \u0111\u1ECBch tr\xFAng t\xEAn ho\u1EB7c \u0111i v\xE0o
-    v\xF9ng l\u1EEDa b\u1ED1c ch\xE1y 15 s\xE1t th\u01B0\u01A1ng/gi\xE2y trong 6
-    gi\xE2y. Thuy\u1EC1n b\u1ECDc da g\u1EA7n nh\u01B0 kh\xF4ng ch\xE1y."
+  description: "M\xE1y ph\xF3ng n\xE9m v\xF2 l\u1EEDa xu\u1ED1ng kh\xFAc s\xF4ng
+    ch\u1EC9 \u0111\u1ECBnh: thuy\u1EC1n trong 5 \xF4 b\xE9n l\u1EEDa 28/gi\xE2y,
+    m\u1EB7t s\xF4ng ch\xE1y 8 gi\xE2y. Thuy\u1EC1n b\u1ECDc \u0111\xE1 g\u1EA7n
+    nh\u01B0 kh\xF4ng ch\xE1y."
   icon: {fileID: 21300000, guid: 7907d4554188771479473c9fe51955db, type: 3}
-  cooldown: 25
+  cooldown: 35
   targeting: 1
   radiusInCells: 5
-  impactDamage: 10
-  burnDps: 15
-  burnDuration: 6
-  fieldDuration: 6
-  splashRadiusInCells: 1
-  travelSeconds: 0.8
-  minArrows: 4
-  maxArrows: 8
+  impactDamage: 40
+  burnDps: 28
+  burnDuration: 5
+  fieldDuration: 8

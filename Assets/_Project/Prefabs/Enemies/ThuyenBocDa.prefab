@@ -1669,6 +1669,7 @@ GameObject:
   - component: {fileID: 8261636231570215278}
   - component: {fileID: 8784348486314918576}
   - component: {fileID: 5643810202285620596}
+  - component: {fileID: 9091044607398740364}
   m_Layer: 0
   m_Name: ThuyenBocDa
   m_TagString: Untagged
@@ -1725,6 +1726,8 @@ MonoBehaviour:
   data: {fileID: 0}
   sternSlotMinLength: 3.5
   meleeInterval: 1
+  shallowSpeedFactor: 0.7
+  minSpeedFraction: 0.25
 --- !u!114 &8261636231570215278
 MonoBehaviour:
   m_ObjectHideFlags: 0
@@ -1778,6 +1781,23 @@ MonoBehaviour:
   m_EditorClassIdentifier: BachDang.Gameplay::BachDang.Gameplay.ShipVfx
   fireDensity: 7
   debrisCount: 26
+--- !u!114 &9091044607398740364
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 9146197073481179523}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: ccb5a9e8ee8d122449c8f8023563acee, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: BachDang.Gameplay::BachDang.Gameplay.ShipGunner
+  damage: 16
+  fireRate: 0.3
+  rangeInCells: 4.5
+  lobbed: 1
+  flightSeconds: 1.2
 --- !u!1001 &1800704542344748300
 PrefabInstance:
   m_ObjectHideFlags: 0

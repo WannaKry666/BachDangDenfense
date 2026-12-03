@@ -35,8 +35,11 @@ namespace BachDang.Gameplay.Environment
             candidates.Clear();
             seen.Clear();
 
-            foreach (var e in EnemyRegistry.Active) if (e != null && e.IsAlive) Track(e.transform, dt, camPos);
-            foreach (var a in AllyRegistry.Active) if (a != null && a.IsAlive) Track(a.transform, dt, camPos);
+            // for có chỉ số: foreach trên IReadOnlyList cấp phát bộ duyệt mỗi khung hình.
+            var enemies = EnemyRegistry.Active;
+            for (int i = 0; i < enemies.Count; i++) { var e = enemies[i]; if (e != null && e.IsAlive) Track(e.transform, dt, camPos); }
+            var allies = AllyRegistry.Active;
+            for (int i = 0; i < allies.Count; i++) { var a = allies[i]; if (a != null && a.IsAlive) Track(a.transform, dt, camPos); }
 
             // Bỏ thuyền đã chết / huỷ khỏi bộ nhớ vận tốc.
             if (last.Count > seen.Count * 2 + 8)

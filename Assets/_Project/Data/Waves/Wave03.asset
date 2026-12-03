@@ -12,9 +12,10 @@ MonoBehaviour:
   m_Script: {fileID: 11500000, guid: 3bdf07320140dcc44838899ab037e5aa, type: 3}
   m_Name: Wave03
   m_EditorClassIdentifier: BachDang.Gameplay::BachDang.Gameplay.WaveData
-  label: "\u0110\u1EE3t 3 \u2014 D\u1ED3n d\u1EADp"
+  label: "\u0110\u1EE3t 3 \u2014 Tri\u1EC1u l\xEAn, gi\u1EB7c tr\xE0n v\xE0o"
   teaches: "Ch\xEDn chi\u1EBFc thuy\u1EC1n chi\u1EBFn m\u1ED9t l\u01B0\u1EE3t, kh\xF4ng
     c\xF2n khe th\u1EDF."
+  act: 1
   buildTime: 10
   phaseSeconds: 42
   supplyGrant: 125
@@ -23,8 +24,11 @@ MonoBehaviour:
   maxTideWait: 45
   groups:
   - enemy: {fileID: 11400000, guid: 041be67fae8e63743b29ff7443bf8092, type: 2}
-    count: 9
+    count: 11
     spacing: 1.6
     startDelay: 0
     routeIndex: -1
   isBossWave: 0
+  healthScale: 1.1
+  damageScale: 1.05
+  tideAtEnd: 0.95

@@ -27,6 +27,11 @@ namespace BachDang.Gameplay
                  "từ bất cứ đâu.")]
         [Min(1f)] public float commandRadiusInCells = 8f;
 
+        [Tooltip("Bật: quân lệnh thả được ở bất kỳ đâu trên bản đồ — Ngô Quyền là chủ soái " +
+                 "đứng trên đài chỉ huy, không thân chinh (docs/PLAN-Gameplay-BamSu-TD.md).\n" +
+                 "Tắt: chỉ trong commandRadiusInCells quanh ông, như bản anh hùng lái thuyền.")]
+        public bool globalRange = true;
+
         public float CommandRadiusWorld =>
             commandRadiusInCells * (GridManager.Instance != null ? GridManager.Instance.CellSize : 1f);
 
@@ -105,6 +110,8 @@ namespace BachDang.Gameplay
         {
             var keys = Keyboard.current;
             if (keys == null) return;
+            // Menu / màn kết thúc / phim đang chiếu: phím số không ra quân lệnh.
+            if (MatchDirector.InputLocked) return;
 
             if (keys.digit1Key.wasPressedThisFrame) QuickCast(0);
             if (keys.digit2Key.wasPressedThisFrame) QuickCast(1);
@@ -139,11 +146,6 @@ namespace BachDang.Gameplay
             if (ability.targeting == AbilityTargeting.Global) { TryCast(index); return; }
 
             // Từ chối sớm những gì không cần chỗ thả cũng biết — đỡ phải ngắm xong mới bị báo.
-            if (TryGetComponent(out CommanderCombat combat) && combat.IsDown)
-            {
-                CastRejected?.Invoke(index, L.F("Thuyền soái bị đánh chìm — ra lại sau {0:F0}s", combat.RespawnRemaining));
-                return;
-            }
             if (cooldowns[index] > 0f)
             {
                 CastRejected?.Invoke(index, L.F("Còn hồi {0:F0}s", cooldowns[index]));
@@ -256,10 +258,12 @@ namespace BachDang.Gameplay
         {
             var ability = Get(index);
             if (ability == null) return false;
+            if (MatchDirector.InputLocked) return false;
 
-            if (TryGetComponent(out CommanderCombat combat) && combat.IsDown)
+            var director = MatchDirector.Instance;
+            if (director != null && (director.State == MatchState.Planting || director.State == MatchState.Rising))
             {
-                CastRejected?.Invoke(index, L.F("Thuyền soái bị đánh chìm — ra lại sau {0:F0}s", combat.RespawnRemaining));
+                CastRejected?.Invoke(index, L.T("Chưa vào trận"));
                 return false;
             }
 
@@ -281,19 +285,17 @@ namespace BachDang.Gameplay
             CooldownChanged?.Invoke(index, ability.cooldown);
             Cast?.Invoke(index);
 
-            // Quân lệnh toàn cục lan ra từ chỗ ông đứng, còn lại từ điểm chỉ định —
-            // cả hai đều đúng bằng vùng tác dụng, để người chơi thấy nó phủ tới đâu.
-            bool global = ability.targeting == AbilityTargeting.Global;
-            ImpactVfx.CastPulse(
-                global ? transform.position : context.Point,
-                ability.RadiusWorld,
-                castPulseColor);
+            // Vòng lan ra đúng bằng vùng tác dụng, để người chơi thấy nó phủ tới đâu.
+            // Quân lệnh toàn cục phủ cả bản đồ và tự vẽ sóng riêng (Trống: WarDrumVfx).
+            if (ability.targeting != AbilityTargeting.Global)
+                ImpactVfx.CastPulse(context.Point, ability.RadiusWorld, castPulseColor);
             return true;
         }
 
         /// <summary>Điểm chỉ định có nằm ngoài tầm ra lệnh không.</summary>
         public bool OutOfCommandRange(Vector3 point)
         {
+            if (globalRange) return false;
             Vector3 flat = point - transform.position;
             flat.y = 0f;
             return flat.sqrMagnitude > CommandRadiusWorld * CommandRadiusWorld;

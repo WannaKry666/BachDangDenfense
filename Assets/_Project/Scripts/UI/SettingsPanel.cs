@@ -124,7 +124,7 @@ namespace BachDang.UI
             var box = new GameObject("Khung", typeof(RectTransform), typeof(Image));
             var boxRect = (RectTransform)box.transform;
             boxRect.SetParent(rootRect, false);
-            boxRect.sizeDelta = new Vector2(620f, 960f);
+            boxRect.sizeDelta = new Vector2(620f, 1020f);
             box.GetComponent<Image>().color = new Color(0.10f, 0.11f, 0.12f, 1f);
             var skin = UISkin.Current;
             if (skin != null && skin.panel != null)
@@ -136,9 +136,9 @@ namespace BachDang.UI
             }
 
             var title = NewText(boxRect, Core.L.T("CÀI ĐẶT"), 36, TextAnchor.MiddleCenter);
-            Place(title.rectTransform, new Vector2(0f, 432f), new Vector2(560f, 50f));
+            Place(title.rectTransform, new Vector2(0f, 462f), new Vector2(560f, 50f));
 
-            float y = 368f;
+            float y = 398f;
             var master = VolumeRow(boxRect, Core.L.T("Âm lượng tổng"), y,
                 () => GameAudio.MasterVolume, v => GameAudio.MasterVolume = v);
             y -= RowStep;
@@ -150,6 +150,9 @@ namespace BachDang.UI
             y -= RowStep;
             var ambient = VolumeRow(boxRect, Core.L.T("Âm nền"), y,
                 () => GameAudio.AmbientVolume, v => GameAudio.AmbientVolume = v);
+            y -= RowStep;
+            var voice = VolumeRow(boxRect, Core.L.T("Lời thuyết minh"), y,
+                () => Narration.Volume, v => Narration.Volume = v);
             y -= GroupStep;
             var edge = ToggleRow(boxRect, Core.L.T("Lia camera khi chạm mép màn hình"), y,
                 () => GameSettings.EdgePan, GameSettings.SetEdgePan);
@@ -190,12 +193,12 @@ namespace BachDang.UI
             y -= GroupStep;
             var clearRecord = ClearRecordButton(boxRect, y);
 
-            var done = MakeButton(boxRect, Core.L.T("Xong"), new Vector2(0f, -380f), new Vector2(220f, 54f), 24);
+            var done = MakeButton(boxRect, Core.L.T("Xong"), new Vector2(0f, -410f), new Vector2(220f, 54f), 24);
             done.onClick.AddListener(Close);
 
             refresh = () =>
             {
-                master(); music(); sfx(); ambient(); edge(); invert(); lowGfx();
+                master(); music(); sfx(); ambient(); voice(); edge(); invert(); lowGfx();
                 language(); resolution(); display(); quality(); clearRecord();
             };
             root.SetActive(false);
@@ -238,16 +241,33 @@ namespace BachDang.UI
         /// <summary>
         /// Đổi ngôn ngữ. Chữ trên màn hình đã dựng sẵn bằng ngôn ngữ cũ, nên ở
         /// menu chính thì nạp lại cảnh cho mọi thứ dựng lại bằng ngôn ngữ mới.
-        /// Giữa trận thì không nạp lại (sẽ mất ván) — áp dụng từ lần nạp cảnh sau.
+        /// Giữa trận thì không tự nạp lại (sẽ mất ván): hỏi người chơi — chơi lại ngay
+        /// cho cả màn hình đổi tiếng, hay để ván sau (HUD lẫn hai thứ tiếng tới lúc ấy).
         /// </summary>
         static void ChangeLanguage(Core.Language language)
         {
             if (Core.L.Current == language) return;
             Core.L.Current = language;
-            if (MatchDirector.Instance != null) return;
 
+            if (MatchDirector.Instance != null)
+            {
+                ConfirmDialog.Ask(template,
+                    Core.L.T("Đã đổi ngôn ngữ"),
+                    Core.L.T("Chữ đã hiện trên màn hình giữ ngôn ngữ cũ tới khi chơi lại. Chơi lại ngay? Trận đang đánh sẽ bị bỏ."),
+                    Core.L.T("Chơi lại"),
+                    Core.L.T("Để sau"),
+                    Reload);
+                return;
+            }
+
+            Reload();
+        }
+
+        static void Reload()
+        {
             Close();
             root = null;
+            Core.GameSpeed.Reset();   // timeScale sống qua chuyển cảnh
             UnityEngine.SceneManagement.SceneManager.LoadScene(
                 UnityEngine.SceneManagement.SceneManager.GetActiveScene().buildIndex);
         }
@@ -327,7 +347,7 @@ namespace BachDang.UI
             var text = button.GetComponentInChildren<TMP_Text>(true);
             if (text != null)
             {
-                text.fontSize = fontSize;
+                UIBuild.Shrink(text, fontSize);
                 text.text = label;
             }
             return button;
@@ -335,18 +355,11 @@ namespace BachDang.UI
 
         static TMP_Text NewText(RectTransform parent, string content, float size, TextAnchor align)
         {
-            var go = new GameObject("Chu", typeof(RectTransform), typeof(TextMeshProUGUI));
-            go.transform.SetParent(parent, false);
-
-            var text = go.GetComponent<TextMeshProUGUI>();
+            var text = UIBuild.Label(parent, "Chu", size, align);
             var style = template != null ? template.GetComponentInChildren<TMP_Text>(true) : null;
             if (style != null) text.font = style.font;
-            text.fontSize = size;
-            text.alignment = UIBuild.Align(align);
             text.color = style != null ? style.color : Color.white;
             text.text = content;
-            text.raycastTarget = false;
-            text.textWrappingMode = TextWrappingModes.NoWrap;
             return text;
         }
 

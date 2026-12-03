@@ -122,6 +122,9 @@ namespace BachDang.Gameplay
         /// <summary>Tìm WaveRunner một lần — GuardFacing chạy mỗi lần sinh quân.</summary>
         WaveRunner Runner => runner != null ? runner : runner = Object.FindFirstObjectByType<WaveRunner>();
 
+        /// <summary>Prefab thuyền của doanh trại — đội Tổng phản công mượn khi chưa gán prefab riêng.</summary>
+        public AlliedUnit UnitPrefab => unitPrefab;
+
         public float EngageRadiusWorld => engageRadiusInCells * CellSize;
         public float LeashWorld => leashInCells * CellSize;
         public float RallyRangeWorld => rallyRangeInCells * CellSize;
@@ -153,16 +156,27 @@ namespace BachDang.Gameplay
             for (int i = 0; i < unitCount; i++)
             {
                 respawnTimers.Add(0f);
-                Spawn(i);
+                if (!DeferInitialSpawn) Spawn(i);
             }
 
             // Doanh trại không thả được quân nào là hỏng câm: công trình vẫn
             // đứng đó, vẫn tốn tiền, mà chẳng chặn ai. Phải kêu lên.
-            if (units.Count == 0)
+            if (units.Count == 0 && !DeferInitialSpawn)
                 Debug.LogWarning($"[Barracks] {name} không thả được quân nào — "
                                + "kiểm tra trường unitPrefab.", this);
 
             RefreshMarker();
+        }
+
+        /// <summary>
+        /// Bán (hay mất) doanh trại: thuyền của nó rút theo. Bản trước thuyền ở lại mãi,
+        /// mất chủ nên không chọn, không xích được — xây-bán liên tục là gom thuyền miễn phí.
+        /// </summary>
+        void OnDestroy()
+        {
+            for (int i = 0; i < units.Count; i++)
+                if (units[i] != null) Destroy(units[i].gameObject);
+            units.Clear();
         }
 
         /// <summary>
@@ -367,6 +381,10 @@ namespace BachDang.Gameplay
                     if (bestD < float.MaxValue) break;
                 }
                 launchPoint = best;
+                // Không có nước trong 12 đơn vị: thuyền sẽ hạ thuỷ ở điểm tập kết, xa doanh
+                // trại — người chơi dễ tưởng là không sinh thuyền. Kêu lên để biết ô nào.
+                if (bestD == float.MaxValue)
+                    Debug.LogWarning($"[Barracks] {name} không có nước trong 12 đơn vị — thuyền hạ thuỷ ở điểm tập kết {best}.", this);
                 return best;
             }
         }
@@ -489,14 +507,47 @@ namespace BachDang.Gameplay
                 if (units[i] != null) units[i].OrderTo(i < stations.Count ? stations[i] : point);
         }
 
-        void Spawn(int index)
+        /// <summary>
+        /// Đặt TRƯỚC Start: khoan thả lứa thuyền đầu — doanh trại tặng sẵn chờ ba thuyền
+        /// nhẹ khiêu chiến về nhập (AdoptAt), chỗ nào không ai về thì ReleaseDeferred thả.
+        /// </summary>
+        public bool DeferInitialSpawn { get; set; }
+
+        /// <summary>Số chỗ thuyền của doanh trại.</summary>
+        public int SlotCount => unitCount;
+
+        /// <summary>Một thuyền từ ngoài về nhập doanh trại vào chỗ <paramref name="slot"/>: hạ thủy ngay tại <paramref name="at"/> rồi tự chèo về vị trí.</summary>
+        public AlliedUnit AdoptAt(Vector3 at, int slot)
+        {
+            if (slot < 0 || slot >= unitCount) return null;
+            while (units.Count <= slot) units.Add(null);
+            if (units[slot] != null) return units[slot];
+            Spawn(slot, at);
+            return units[slot];
+        }
+
+        /// <summary>Thả những chỗ còn trống của lứa đầu (thuyền khiêu chiến không về đủ).</summary>
+        public void ReleaseDeferred()
+        {
+            if (!DeferInitialSpawn) return;
+            // Scene đang đóng (LureCinematic.OnDestroy gọi tới): sinh thuyền lúc này là
+            // để lại vật mồ côi sau khi scene đã dỡ.
+            if (!gameObject.scene.isLoaded) return;
+            DeferInitialSpawn = false;
+            for (int i = 0; i < unitCount; i++)
+                if (i >= units.Count || units[i] == null) Spawn(i);
+        }
+
+        void Spawn(int index) => Spawn(index, null);
+
+        void Spawn(int index, Vector3? launchAt)
         {
             if (unitPrefab == null) return;
 
             while (units.Count <= index) units.Add(null);
 
             Vector3 at = StationFor(index);
-            Vector3 launch = LaunchPoint;
+            Vector3 launch = launchAt ?? LaunchPoint;
             var unit = Instantiate(unitPrefab, launch, Quaternion.LookRotation(GuardFacing(at), Vector3.up));
             unit.name = (data != null ? data.displayName : "Quan ta") + " " + (index + 1);
             unit.Deploy(this, at, launch);

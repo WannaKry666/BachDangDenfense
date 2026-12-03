@@ -44,7 +44,8 @@ Material:
     - _CrownSize: 4.5
     - _ForestTop: 95
     - _SinkClearance: 6
-    - _SinkFloor: 2
+    - _SinkFloor: 3.2
+    - _SinkRelief: 9
     - _Strata: 0.45
     - _StrataScale: 3.5
     - _Tile: 14

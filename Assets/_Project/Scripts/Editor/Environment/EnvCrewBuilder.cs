@@ -46,12 +46,9 @@ namespace BachDang.EditorTools.Environment
             new Target { prefab = "Enemies/LauThuyen", kind = Kind.Ship, count = 9, soldier = "NamHan" },
             new Target { prefab = "Enemies/KyHamHoangThao", kind = Kind.Ship, count = 12, soldier = "NamHan" },
             new Target { prefab = "ThuyenNhoQuanTa", kind = Kind.Ship, count = 3, soldier = "LinhDung" },
-            // Thuyền soái: chừa đài mũi cho Ngô Quyền. Lính cao 1,5 (tự tính ra 1,0 —
-            // trông lọt thỏm cạnh ông, cao ~2,2).
-            new Target { prefab = "NgoQuyen", kind = Kind.Ship, count = 10, height = 1.5f, soldier = "LinhDung", clearOf = "NgoQuyen_Rigged", clearRadius = 1.6f },
         };
 
-        /// <summary>Chỉ dựng lính cho một prefab (tên như trong danh sách, vd. "NgoQuyen").</summary>
+        /// <summary>Chỉ dựng lính cho một prefab (tên như trong danh sách, vd. "ThuyenNhoQuanTa").</summary>
         public static string BuildOne(string prefab)
         {
             foreach (var t in Targets)

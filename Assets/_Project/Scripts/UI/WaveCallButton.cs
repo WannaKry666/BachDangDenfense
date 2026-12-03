@@ -62,11 +62,13 @@ namespace BachDang.UI
 
             var hintRect = UIBuild.Rect("Goi Y", root);
             if (shielded)
-                UIBuild.Anchor(hintRect, new Vector2(1f, 1f), new Vector2(1f, 1f), new Vector2(-150f, -52f), new Vector2(300f, 50f));
+                UIBuild.Anchor(hintRect, new Vector2(1f, 1f), new Vector2(1f, 1f), new Vector2(-150f, -52f), new Vector2(380f, 50f));
             else
                 UIBuild.Anchor(hintRect, new Vector2(1f, 1f), new Vector2(1f, 1f), new Vector2(0f, -62f), new Vector2(420f, 30f));
             hint = UIBuild.Label(hintRect, "Chu", 17, TextAnchor.UpperRight);
-            hint.textWrappingMode = TextWrappingModes.Normal;
+            // Chữ trơn không khung: gợi ý dài (bản tiếng Anh 3 dòng) cứ xuống dòng chảy xuống dưới,
+            // không co chữ nhỏ đi.
+            UIBuild.Free(UIBuild.Para(hint));
             hint.color = UIBuild.Parchment;
 
             Refresh();
@@ -75,7 +77,7 @@ namespace BachDang.UI
         void Call()
         {
             // Menu tạm dừng / màn kết thúc đang đè lên thì không nhận.
-            if (Time.timeScale == 0f && !Core.GameSpeed.Paused) return;
+            if (Core.GameSpeed.Held) return;
             waves.CallNextWave();
             Refresh();
         }
@@ -103,6 +105,7 @@ namespace BachDang.UI
                 float pulse = 0.5f + 0.5f * Mathf.Sin(Time.unscaledTime * 4f);
                 label.color = Color.Lerp(UIBuild.Parchment, UIBuild.Gold, pulse);
                 hint.text = L.T("Hạm đội chờ lệnh. Dựng căn cứ trước, sẵn sàng thì ra quân.");
+                hint.color = UIBuild.Parchment;
             }
             else
             {
@@ -118,6 +121,7 @@ namespace BachDang.UI
                 fill.color = shielded ? new Color(0.85f, 0.8f, 0.75f, 1f) : UIBuild.Ink;
                 label.color = UIBuild.Gold;
                 hint.text = L.T("Bỏ qua thời gian xây, nhận thêm quân lương.");
+                hint.color = UIBuild.Parchment;
             }
         }
     }

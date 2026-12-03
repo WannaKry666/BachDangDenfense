@@ -30,6 +30,9 @@ namespace BachDang.Gameplay
         GameAudioBank bank;
         AudioSource music;
         AudioSource ambient;
+        AudioSource narration;
+        bool narrationPaused;
+        float duck = 1f;
         bool inMatch;
         AudioSource[] voices;
         int nextVoice;
@@ -72,6 +75,32 @@ namespace BachDang.Gameplay
 
         static void ApplyVolumes() => AudioListener.volume = MasterVolume;
 
+        // ---- lời thuyết minh (Narration gọi): một nguồn riêng, nhạc hạ xuống khi đang đọc ----
+
+        /// <summary>Nhạc còn bấy nhiêu phần trong lúc đọc thuyết minh.</summary>
+        const float NarrationDuck = 0.35f;
+
+        internal static bool NarrationPlaying =>
+            instance != null && instance.narration != null && (instance.narration.isPlaying || instance.narrationPaused);
+
+        internal static void ApplyNarrationVolume()
+        {
+            if (instance != null && instance.narration != null) instance.narration.volume = Narration.Volume;
+        }
+
+        /// <summary>Đọc <paramref name="clip"/> (null = thôi đọc). Câu mới cắt câu đang dở.</summary>
+        internal static void PlayNarration(AudioClip clip)
+        {
+            if (instance == null || instance.narration == null) return;
+            var n = instance.narration;
+            n.Stop();
+            instance.narrationPaused = false;
+            if (clip == null || Narration.Volume <= 0f) return;
+            n.clip = clip;
+            n.volume = Narration.Volume;
+            n.Play();
+        }
+
         [RuntimeInitializeOnLoadMethod(RuntimeInitializeLoadType.AfterSceneLoad)]
         static void Boot()
         {
@@ -96,6 +125,10 @@ namespace BachDang.Gameplay
             ambient.playOnAwake = false;
             ambient.spatialBlend = 0f;
             ambient.volume = 0f;
+
+            narration = gameObject.AddComponent<AudioSource>();
+            narration.playOnAwake = false;
+            narration.spatialBlend = 0f;
 
             voices = new AudioSource[VoiceCount];
             for (int i = 0; i < VoiceCount; i++)
@@ -152,8 +185,10 @@ namespace BachDang.Gameplay
         {
             if (music == null || bank == null) return;
 
-            float target = bank.musicVolume * MusicVolume * musicTarget;
+            UpdateNarration();
             float blend = 1f - Mathf.Exp(-2.5f * Time.unscaledDeltaTime);
+            duck = Mathf.Lerp(duck, NarrationPlaying ? NarrationDuck : 1f, 1f - Mathf.Exp(-6f * Time.unscaledDeltaTime));
+            float target = bank.musicVolume * MusicVolume * musicTarget * duck;
             music.volume = Mathf.Lerp(music.volume, target, blend);
             music.pitch = Mathf.Lerp(music.pitch, musicPitchTarget, blend);
 
@@ -165,12 +200,22 @@ namespace BachDang.Gameplay
             }
         }
 
+        /// <summary>Menu tạm dừng (timeScale 0): lời dừng theo phim, chạy tiếp khi game chạy lại.</summary>
+        void UpdateNarration()
+        {
+            if (narration == null) return;
+            bool hold = Narration.PausesWithGame && Time.timeScale == 0f;
+            if (hold && narration.isPlaying) { narration.Pause(); narrationPaused = true; }
+            else if (!hold && narrationPaused) { narration.UnPause(); narrationPaused = false; }
+        }
+
         // ---- nối vào trận đấu ----
 
         void OnSceneLoaded(Scene scene, LoadSceneMode mode)
         {
             EnsureListener();
             Unbind();
+            PlayNarration(null);   // lời cảnh cũ không đọc tràn sang cảnh mới
 
             musicTarget = 1f;
             musicPitchTarget = 1f;

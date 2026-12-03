@@ -12,8 +12,9 @@ MonoBehaviour:
   m_Script: {fileID: 11500000, guid: 3bdf07320140dcc44838899ab037e5aa, type: 3}
   m_Name: Wave05
   m_EditorClassIdentifier: BachDang.Gameplay::BachDang.Gameplay.WaveData
-  label: "\u0110\u1EE3t 5 \u2014 B\u1ED1n l\u1EA1ch"
+  label: "\u0110\u1EE3t 5 \u2014 Tr\xE0n b\u1ED1n l\u1EA1ch"
   teaches: "Khong the phong ca bon \u2014 phai chon bo."
+  act: 2
   buildTime: 8
   phaseSeconds: 52
   supplyGrant: 155
@@ -22,13 +23,25 @@ MonoBehaviour:
   maxTideWait: 45
   groups:
   - enemy: {fileID: 11400000, guid: a8991773c5529ad4b87f2938a4812e0c, type: 2}
-    count: 20
+    count: 23
     spacing: 0.7
     startDelay: 0
     routeIndex: 0
+    mouth: 0
   - enemy: {fileID: 11400000, guid: c57180b45bf5f794d8708c5249e05629, type: 2}
-    count: 12
+    count: 14
     spacing: 2.4
     startDelay: 8
     routeIndex: -1
+    mouth: 0
+  healthScale: 1.17
+  damageScale: 1.15
+  tideAtEnd: 1
+  tideFollowsFlagship: 0
+  tideToPlantingLevel: 0
   isBossWave: 0
+  loopUntilFlagshipDown: 0
+  loopHealthStep: 0.1
+  surge: 0
+  surgeDamageTaken: 0.65
+  surgeSpeed: 1.15

@@ -148,6 +148,9 @@ namespace BachDang.UI
             sellButton.onClick.AddListener(Sell);
             var sellHover = sellButton.gameObject.AddComponent<HoverRelay>();
             sellHover.Changed = on => { if (!on) SetSellConfirm(false); };
+
+            UIBuild.ClickSound(upgradeButton);
+            UIBuild.ClickSound(sellButton);
         }
 
         Button RoundButton(string name, Vector2 position, Color tint, out Image face, out Image icon)
@@ -300,9 +303,7 @@ namespace BachDang.UI
 
         void Open()
         {
-            // Chỉ một thứ được chọn một lúc — xem CommanderSelection.Select.
-            if (commander == null) commander = Object.FindFirstObjectByType<CommanderSelection>();
-            if (commander != null) commander.Deselect();
+            // Chỉ một thứ được chọn một lúc.
             if (allies == null) allies = Object.FindFirstObjectByType<AllySelection>();
             if (allies != null) allies.Deselect();
 
@@ -315,16 +316,14 @@ namespace BachDang.UI
             Refresh();
         }
 
-        CommanderSelection commander;
         AllySelection allies;
 
         /// <summary>
-        /// Ngô Quyền hay một nhóm thuỷ quân vừa được chọn sau khi vòng mở. Open()
-        /// đã bỏ chọn cả hai, nên còn thấy chọn tức là người chơi vừa chọn lại.
+        /// Một nhóm thuỷ quân vừa được chọn sau khi vòng mở. Open() đã bỏ chọn,
+        /// nên còn thấy chọn tức là người chơi vừa chọn lại.
         /// Hỏi từ phía này vì Gameplay không tham chiếu được UI.
         /// </summary>
-        bool OtherSelected =>
-            (commander != null && commander.IsSelected) || (allies != null && allies.Selected != null);
+        bool OtherSelected => allies != null && allies.Selected != null;
 
         void Close()
         {
@@ -386,24 +385,29 @@ namespace BachDang.UI
             if (!can) { upgradeButton.interactable = false; return; }
 
             var economy = EconomySystem.Instance;
-            bool afford = economy == null || economy.CanAfford(next.cost);
+            int price = data != null ? data.Price(next.cost, IsAmbush) : next.cost;
+            bool afford = economy == null || economy.CanAfford(price);
 
             upgradeButton.interactable = afford;
             upgradeIcon.color = afford ? UIBuild.Parchment : UIBuild.Dim;
-            upgradeCost.text = next.cost.ToString();
+            upgradeCost.text = price.ToString();
             upgradeCost.color = afford ? costNormal : costBroke;
             upgradeName.text = L.T(next.label);
         }
 
         void RefreshSell(int level)
         {
-            float spent = data.cost;
+            // Cùng cách tính với TowerPlacer.Sell: công trình được tặng không hoàn giá gốc.
+            float spent = pad != null && pad.FreeBuilt ? 0f : data.Price(data.cost, IsAmbush);
             if (data.upgrades != null)
                 for (int i = 0; i < level && i < data.upgrades.Length; i++)
-                    spent += data.upgrades[i].cost;
+                    spent += data.Price(data.upgrades[i].cost, IsAmbush);
 
             sellCost.text = "+" + Mathf.RoundToInt(spent * data.sellRefund);
         }
+
+        /// <summary>Công trình đang xem là phục binh lau sậy (giá giảm).</summary>
+        bool IsAmbush => building is Tower t && t != null && t.IsAmbush;
 
         void SetSellConfirm(bool on)
         {

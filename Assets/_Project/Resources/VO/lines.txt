@@ -1,0 +1,44 @@
+# Lời thuyết minh. Mỗi dòng: id <TAB> câu tiếng Việt (vừa là phụ đề, vừa là chữ cho Edge-TTS đọc).
+# File giọng: Resources/VO/<id>.mp3 (nạp bằng Resources.Load), sinh bằng Tools/vo/gen_vo.sh. Sửa câu thì chạy lại script — chỉ câu đổi mới bị sinh lại.
+# Phụ đề tiếng Anh: thêm câu tiếng Việt y hệt vào Localization/en.txt. Kịch bản đọc: docs/KICHBAN-LongTieng.md.
+# Văn phong (người dùng 2026-10-27): bám sử, giọng sử chép (Đại Việt sử ký toàn thư); dùng "triều rút", KHÔNG dùng "nước ròng".
+
+# ---- Mở đầu (phim tranh, trước trận)
+intro_01	Hơn một nghìn năm, đất Giao Châu chịu ách đô hộ phương Bắc. Bao lớp người ngã xuống, song chí tự chủ chưa từng nguội tắt.
+intro_02	Năm Tân Mão, 931, Dương Đình Nghệ dấy binh ở Ái Châu, đánh đuổi quân Nam Hán, tự xưng Tiết độ sứ, giữ quyền tự chủ.
+intro_03	Năm Đinh Dậu, 937, nha tướng Kiều Công Tiễn phản chủ, giết Dương Đình Nghệ, cướp lấy quyền bính.
+intro_04	Ngô Quyền, tướng cũ và cũng là con rể họ Dương, từ Ái Châu kéo quân ra hỏi tội. Công Tiễn khiếp sợ, sai người đem của đút sang cầu cứu Nam Hán.
+intro_05	Vua Nam Hán là Lưu Cung toan nhân loạn mà lấy nước ta, phong con là Hoằng Tháo làm Giao Vương, cầm thủy quân sang trước; còn mình đóng quân ở Hải Môn làm thanh viện. Quân Hán chưa tới, Ngô Quyền đã giết xong Công Tiễn.
+intro_06	Ngô Quyền bảo các tướng rằng: Hoằng Tháo là đứa trẻ khờ dại, đem quân từ xa tới, quân lính còn mỏi mệt, lại mất kẻ nội ứng, đã mất vía trước rồi. Quân ta sức khỏe, địch với quân mỏi, tất phá được.
+intro_07	Bèn sai đẽo cọc lớn, vạt nhọn đầu, bịt sắt, đóng ngầm khắp cửa biển Bạch Đằng. Cuối năm Mậu Tuất, 938, chiến thuyền Nam Hán kéo vào cửa biển.
+
+# ---- Phim đóng cọc mở màn (StakeCinematic)
+cc_01	Nhân lúc triều rút, quân ta đẽo gỗ lớn, vạt nhọn đầu, bịt sắt, đóng ngầm xuống lòng sông.
+cc_02	Chỗ hai dòng hợp lại, cọc đóng dày nhất, chờ thuyền tướng giặc.
+
+# ---- Lời dẫn sự kiện trong trận (không dải đen)
+evt_release	Triều đã lên, bãi cọc chìm dưới nước. Ngô Quyền sai thuyền nhẹ ra cửa biển khiêu chiến, nhử giặc vào sâu.
+evt_tide_fall	Nước triều bắt đầu rút. Đầu cọc bịt sắt dần nhô lên, sát lòng thuyền giặc.
+evt_flagship	Hoằng Tháo đích thân thúc chiến thuyền tiến vào. Quân ta giữ vững phòng tuyến, đợi triều rút cạn.
+evt_relief	Thuyền giặc mắc cọc — Hoằng Tháo cầu viện binh ngoài biển. Giữ vững phòng tuyến!
+
+# ---- Phim khiêu chiến (LureCinematic)
+lure_01	Ngô Quyền sai thuyền nhẹ ra tận cửa biển khiêu chiến.
+lure_02	Hai bên giao tranh — lâu thuyền Nam Hán ồ ạt dồn lên.
+lure_03	Thuyền ta giả thua lui chạy. Giặc hăng hái đuổi theo, vượt qua bãi cọc ngầm dưới nước.
+
+# ---- Phim Tổng phản công (CounterattackCinematic)
+ca_01	Triều rút — thuyền Hoằng Tháo mắc cứng trên bãi cọc!
+ca_02	Ngô Quyền đứng trên đài chỉ huy, truyền lệnh nổi trống: toàn quân phản công!
+ca_03	Phục binh hai bờ đổ tên như mưa xuống chiến thuyền Nam Hán.
+
+# ---- Phim kỳ hạm chìm (FlagshipSinkCinematic)
+sink_01	Thuyền giặc mắc chặt giữa bãi cọc. Thủy quân ta áp mạn đánh vào.
+sink_02	Soái kỳ gãy đổ — Hoằng Tháo tử trận.
+sink_03	Quân Nam Hán tan vỡ trên sông Bạch Đằng.
+
+# ---- Kết thúc thắng (phim tranh, sau trận)
+epi_01	Nước triều rút gấp, thuyền giặc đều mắc cọc mà lật úp, rối loạn tan chạy; quân lính chết đuối quá nửa. Quân ta thừa thắng, bắt được Hoằng Tháo, giết đi.
+epi_02	Vua Hán ở Hải Môn nghe tin con chết, thương khóc, thu nhặt quân lính còn sót, rút về nước.
+epi_03	Mùa xuân năm Kỷ Hợi, 939, Ngô Quyền xưng vương, đóng đô ở Cổ Loa, đặt trăm quan, chế định triều nghi, phẩm phục.
+epi_04	Trận Bạch Đằng chấm dứt hơn nghìn năm Bắc thuộc, mở ra thời kỳ độc lập lâu dài cho nước nhà.

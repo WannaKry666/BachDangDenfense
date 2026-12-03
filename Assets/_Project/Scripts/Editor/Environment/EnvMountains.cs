@@ -246,7 +246,11 @@ namespace BachDang.EditorTools.Environment
             log.AppendLine($"Núi: {meshes.Count} chunk, {tris} tam giác");
 
             log.AppendLine(TrimMeshes(f, root));
+            // TrimMeshes cắt viền xa lại từ bản gốc: hành lang thượng nguồn phải khoét lại.
+            if (root.Find(EnvUpstream.HolderName) != null) log.AppendLine(EnvUpstream.Build(world, f.CoverAbove));
             log.AppendLine(TrimScatter(f));
+            // TrimScatter cắt lại từ bản gốc, nên cây cỏ trong ruộng mọc lại: dựng ruộng lại theo.
+            if (root.Find(EnvRiceFields.HolderName) != null) log.AppendLine(EnvRiceFields.Build(world, f.CoverAbove));
             log.AppendLine(PlantHillTrees(f, root));
             log.AppendLine(CheckBuried(f, root));
 
@@ -349,6 +353,9 @@ namespace BachDang.EditorTools.Environment
         }
         // ---------------------------------------------------------- cắt đất thừa
         /// <summary>Bản gốc của một asset (tạo một lần), để mỗi lần chạy cắt từ bản chưa cắt.</summary>
+        /// <summary>Tra mặt núi cho công cụ khác (EnvRiceFields): núi cao hơn y bao nhiêu tại (x, z).</summary>
+        public static System.Func<float, float, float, float> CoverProbe(EnvWorld world) => Compute(world).CoverAbove;
+
         static string Original(string path)
         {
             string orig = path.Replace(".asset", "_Goc.asset");

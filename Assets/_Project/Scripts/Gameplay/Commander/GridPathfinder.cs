@@ -7,8 +7,8 @@ namespace BachDang.Gameplay
 {
     /// <summary>
     /// A* trên một lưới mịn <see cref="Step"/> đơn vị phủ cả bản đồ, với luật
-    /// "đi được" do bên dùng đưa vào. Hai bên dùng:
-    /// - <see cref="WalkPathfinder"/>: Ngô Quyền đi trên đất, né đá và bệ.
+    /// "đi được" do bên dùng đưa vào. Bên dùng:
+    /// (Bản trước còn WalkPathfinder/HullPathfinder cho Ngô Quyền — đã bỏ 2026-10-23.)
     /// - <see cref="WaterPathfinder"/>: thuyền ta đi trên nước, né bờ và cồn.
     ///
     /// Lưới mịn chứ không dùng lưới ô 2 đơn vị: một ô có thể bị che nửa này mà
@@ -194,40 +194,6 @@ namespace BachDang.Gameplay
         {
             var grid = GridManager.Instance;
             return grid != null && grid.GetTile(grid.WorldToCell(world)) == TileType.River;
-        }
-
-        public static bool TryFind(Vector3 from, Vector3 to, List<Vector3> path) => Grid.TryFind(from, to, path);
-        public static bool Clear(Vector3 a, Vector3 b) => Grid.Clear(a, b);
-    }
-
-    /// <summary>
-    /// Đường nước cho thuyền soái: như <see cref="WaterPathfinder"/>, nhưng
-    /// phải có nước cả QUANH thân chứ không chỉ dưới tâm.
-    ///
-    /// Thuyền soái rộng ~4,6 đơn vị. Chỉ kiểm tâm thì nó áp sát bờ được tới
-    /// mức nửa thân cạ lên đất, lầu chỉ huy chọc vào lùm cây. Thuyền doanh trại
-    /// rộng 1,5 nên luật cũ vẫn đủ cho nó.
-    /// </summary>
-    public static class HullPathfinder
-    {
-        /// <summary>Bán kính phải có nước quanh tâm thân, đơn vị thế giới.</summary>
-        public const float Clearance = 1.8f;
-
-        static readonly GridPathfinder Grid = new(IsClear);
-
-        static readonly Vector3[] Ring =
-        {
-            new(1f, 0f, 0f), new(-1f, 0f, 0f), new(0f, 0f, 1f), new(0f, 0f, -1f),
-            new(0.7071f, 0f, 0.7071f), new(0.7071f, 0f, -0.7071f),
-            new(-0.7071f, 0f, 0.7071f), new(-0.7071f, 0f, -0.7071f),
-        };
-
-        public static bool IsClear(Vector3 world)
-        {
-            if (!WaterPathfinder.IsWater(world)) return false;
-            for (int i = 0; i < Ring.Length; i++)
-                if (!WaterPathfinder.IsWater(world + Ring[i] * Clearance)) return false;
-            return true;
         }
 
         public static bool TryFind(Vector3 from, Vector3 to, List<Vector3> path) => Grid.TryFind(from, to, path);

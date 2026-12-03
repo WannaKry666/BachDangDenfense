@@ -102,7 +102,7 @@ namespace BachDang.EditorTools
                 static bool Land(TileType t) => t == TileType.Bank || t == TileType.HighGround;
 
                 var avoid = new List<Vector3>();
-                foreach (var n in new[] { "NgoQuyen", "SoaiKy" })
+                foreach (var n in new[] { "SoaiKy" })
                 {
                     var go = GameObject.Find(n);
                     if (go != null) avoid.Add(go.transform.position);

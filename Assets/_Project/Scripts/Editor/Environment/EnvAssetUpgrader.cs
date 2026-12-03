@@ -380,7 +380,7 @@ namespace BachDang.EditorTools.Environment
         /// Gộp mesh của mô hình mới, xoay cho trục dài trùng trục dài của khuôn,
         /// thu phóng đều theo chiều cao/chiều dài khuôn, đặt tâm XZ và đáy trùng khuôn.
         /// </summary>
-        static Mesh BuildFitted(GameObject src, Bounds target, Matrix4x4 space, Fit fit, bool flip, string name, bool tipForward = false)
+        internal static Mesh BuildFitted(GameObject src, Bounds target, Matrix4x4 space, Fit fit, bool flip, string name, bool tipForward = false)
         {
             var combine = new List<CombineInstance>();
             foreach (var mf in src.GetComponentsInChildren<MeshFilter>())
@@ -435,7 +435,7 @@ namespace BachDang.EditorTools.Environment
         }
 
         /// <summary>URP Lit từ texture Meshy, bỏ metallic (gỗ, tre, đá, lông vũ không có kim loại).</summary>
-        static Material Material(string name)
+        internal static Material Material(string name)
         {
             string src = System.IO.Path.Combine(EnvPaths.DownloadRoot, "meshy", name + "_textures");
             string dst = ModelDir + "/Textures";

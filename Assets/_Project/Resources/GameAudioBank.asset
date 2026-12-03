@@ -94,7 +94,7 @@ MonoBehaviour:
     minInterval: 0.5
   - id: 8
     clips:
-    - {fileID: 8300000, guid: af27c8e2a6617f68f575a8941a6932bc, type: 3}
+    - {fileID: 8300000, guid: 839cd25ef5988314eb485e36f75647d5, type: 3}
     volume: 1
     pitchJitter: 0
     minInterval: 0.5
@@ -124,7 +124,6 @@ MonoBehaviour:
     minInterval: 0.5
   - id: 12
     clips:
-    - {fileID: 8300000, guid: 39b760c16ac06344a2ced46dd7d5513e, type: 3}
     - {fileID: 8300000, guid: a28362a65f6d33448b11a6e7e7e5a35b, type: 3}
     volume: 1
     pitchJitter: 0

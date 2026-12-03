@@ -1,25 +1,20 @@
-using System.Collections.Generic;
 using BachDang.Core;
 using UnityEngine;
 
 namespace BachDang.Gameplay
 {
     /// <summary>
-    /// Hỏa công. Cung thủ trên thuyền soái phóng một loạt tên lửa xuống một
-    /// khúc sông — thuyền địch trúng tên thì bốc cháy.
+    /// Hỏa công — quân lệnh toàn trận. Một biển lửa bùng trên khúc sông được chọn:
+    /// thuyền địch trong vùng bốc cháy ngay, thuyền đi vào sau trong lúc lửa còn
+    /// cháy cũng bén lửa.
     ///
-    /// Ông giỏi chặn, dở giết; Trống thúc quân lo phần trụ, còn đây là đòn
-    /// diệt của ông. Hợp nhất khi thuyền ta đang áp mạn giữ một tốp địch đứng
-    /// im: lửa có đủ thời gian cháy hết.
-    ///
-    /// Mỗi thuyền trong vùng nhận một mũi, ngắm đón đầu như máy bắn đá
-    /// (<see cref="EnemyShip.PredictPosition"/>). Ít thuyền thì phần tên còn lại
-    /// rơi rải trong vùng — loạt bắn luôn trông như mưa lửa, và thuyền nào lọt
-    /// vào chỗ tên rơi thì cũng cháy luôn.
+    /// Máy phóng trên bờ (<see cref="FireLauncher"/>) ném loạt vò lửa; không có
+    /// máy thì phục binh phóng loạt tên lửa (<see cref="FireArrowVolleyVfx"/>).
+    /// Lửa bùng và thuyền trúng đòn khi vò/tên chạm nước, không phải lúc bấm.
     ///
     /// Sát thương kiểu Fire, nên thuyền bọc da gần như miễn nhiễm — người chơi
     /// phải chọn đúng tốp mà đốt. Đi qua <see cref="BurningStatus"/>, nên trúng
-    /// hai mũi cũng không cháy gấp đôi, chỉ lấy mức cao hơn và gia hạn.
+    /// hai lần cũng không cháy gấp đôi, chỉ lấy mức cao hơn và gia hạn.
     /// </summary>
     [CreateAssetMenu(menuName = "Bach Dang/Ability/Hoa Cong", fileName = "Ability_HoaCong")]
     public sealed class FireAttackAbility : AbilityData
@@ -32,61 +27,29 @@ namespace BachDang.Gameplay
                  "trong lúc còn cháy cũng bén lửa.")]
         [Min(0.5f)] public float fieldDuration = 6f;
 
-        [Header("Loạt tên")]
-        [Tooltip("Mỗi mũi bén lửa trong bấy nhiêu ô quanh chỗ rơi.")]
-        [Min(0.2f)] public float splashRadiusInCells = 1f;
-        [Min(0.1f)] public float travelSeconds = 0.8f;
-        [Tooltip("Loạt bắn ít nhất bấy nhiêu mũi, kể cả khi trong vùng chỉ có một thuyền.")]
-        [Min(1)] public int minArrows = 4;
-        [Tooltip("Mỗi thuyền một mũi, nhưng không quá bấy nhiêu mũi.")]
-        [Min(1)] public int maxArrows = 8;
-
-        readonly List<Vector3> points = new();
-
         // Không chặn khi vùng trống: bắn vào khúc sông không có địch vẫn được —
         // biển lửa đứng đó chờ thuyền địch đi vào.
 
         public override void Execute(in AbilityContext context)
         {
-            float cell = GridManager.Instance != null ? GridManager.Instance.CellSize : 1f;
-            var shot = new ShotPayload(
-                new DamagePacket(impactDamage, DamageType.Fire, this), burnDps, burnDuration);
+            // Vò (hay tên) bay mất một nhịp; biển lửa và cú đánh đầu chờ nó chạm nước.
+            // Có máy phóng trong cảnh thì ném vò lửa, không thì phục binh bắn tên.
+            var launcher = FireLauncher.Current;
+            float travel = launcher != null
+                ? launcher.Launch(context.Point, RadiusWorld)
+                : FireArrowVolleyVfx.Spawn(context.Point, RadiusWorld);
+            var field = WaterFireVfx.Spawn(context.Point, RadiusWorld, fieldDuration, travel);
+            if (field != null) field.Burns(burnDps, burnDuration, this).Strikes(impactDamage);
+            else IgniteArea(context.Point);   // ngoài Play (thử nghiệm) thì đốt luôn
+        }
 
-            var flagship = CommanderCombat.Active;
-            if (flagship == null)
-            {
-                // Không có thuyền soái thì không có ai bắn — lửa bén thẳng như bản đầu.
-                WaterFireVfx.Spawn(context.Point, RadiusWorld, fieldDuration)
-                    ?.Burns(burnDps, burnDuration, this);
-                IgniteArea(context.Point);
-                return;
-            }
-
-            // Biển lửa bùng lên đúng lúc mũi đầu tiên rơi xuống, và đốt cả
-            // thuyền đi vào sau — thả trước vào khúc sông trống vẫn có ích.
-            WaterFireVfx.Spawn(context.Point, RadiusWorld, fieldDuration, travelSeconds)
-                ?.Burns(burnDps, burnDuration, this);
-
-            float radiusSqr = RadiusWorld * RadiusWorld;
-            var ships = EnemyRegistry.Active;
-            points.Clear();
-
-            for (int i = 0; i < ships.Count && points.Count < maxArrows; i++)
-            {
-                var ship = ships[i];
-                if (ship == null || !ship.IsAlive) continue;
-                if (Flat(ship.transform.position - context.Point).sqrMagnitude > radiusSqr) continue;
-
-                points.Add(ship.PredictPosition(travelSeconds));
-            }
-
-            while (points.Count < Mathf.Min(minArrows, maxArrows))
-            {
-                Vector2 offset = Random.insideUnitCircle * RadiusWorld;
-                points.Add(context.Point + new Vector3(offset.x, 0f, offset.y));
-            }
-
-            flagship.LaunchFireVolley(points, splashRadiusInCells * cell, travelSeconds, shot);
+        public override void AppendStats(System.Collections.Generic.List<string> lines)
+        {
+            lines.Add(L.F("Chọn chỗ bất kỳ trên bản đồ — vùng lửa bán kính {0} ô", radiusInCells.ToString("0.#")));
+            lines.Add(L.F("Vò lửa chạm nước: {0} sát thương lửa", impactDamage.ToString("0")));
+            lines.Add(L.F("Cháy: {0} sát thương/giây trong {1} giây", burnDps.ToString("0"), burnDuration.ToString("0.#")));
+            lines.Add(L.F("Biển lửa giữ {0} giây — thuyền đi vào sau cũng bén lửa", fieldDuration.ToString("0.#")));
+            base.AppendStats(lines);
         }
 
         void IgniteArea(Vector3 centre)
@@ -100,6 +63,8 @@ namespace BachDang.Gameplay
                 if (ship == null || !ship.IsAlive) continue;
                 if (Flat(ship.transform.position - centre).sqrMagnitude > radiusSqr) continue;
 
+                if (impactDamage > 0f && ship.Health != null)
+                    ship.Health.TakeDamage(new DamagePacket(impactDamage, DamageType.Fire, this));
                 BurningStatus.Apply(ship.gameObject, burnDps, burnDuration, this);
             }
         }

@@ -72,7 +72,8 @@ namespace BachDang.UI
             for (int i = live.Count - 1; i >= 0; i--)
             {
                 var item = live[i];
-                item.Age += Time.deltaTime;
+                // Giờ thật (×2/×4 không làm chữ vụt mất), nhưng đứng yên khi tạm dừng.
+                item.Age += Time.timeScale > 0f ? Time.unscaledDeltaTime : 0f;
 
                 if (item.Age >= lifetime)
                 {

@@ -24,10 +24,14 @@ namespace BachDang.Core
         public TidePhase Phase => phase;
         public TideProfile Profile => profile;
 
-        /// <summary>Cao độ Y của mặt nước trong thế giới.</summary>
+        /// <summary>
+        /// Cao độ Y của mặt nước trong thế giới. Không kẹp: mực cắm cọc
+        /// (plantingLevel) được phép âm — nước lúc cắm cọc cạn hơn cả nước kiệt
+        /// của Nước Rút Lớn, để người chơi thấy rõ lòng sông.
+        /// </summary>
         public float WaterY => profile == null
             ? 0f
-            : Mathf.Lerp(profile.waterYAtLow, profile.waterYAtHigh, NormalizedLevel);
+            : Mathf.LerpUnclamped(profile.waterYAtLow, profile.waterYAtHigh, NormalizedLevel);
 
         /// <summary>Cọc có đang lộ ra và gây sát thương hay không.</summary>
         public bool StakesActive => profile != null && NormalizedLevel < profile.stakeThreshold;
@@ -50,7 +54,7 @@ namespace BachDang.Core
         // cọc mỗi chu kỳ. Nay triều dập dềnh giữa idleFloor (0.65) và 1, không
         // bao giờ chạm ngưỡng 0.40, nên hàm ấy vĩnh viễn đếm tới một mốc không
         // bao giờ đến. Đồng hồ người chơi cần bây giờ là
-        // MatchDirector.SecondsUntilGreatEbb.
+        // MatchDirector.SecondsUntilLowWater.
 
         public event Action<TidePhase> PhaseChanged;
         public event Action<float> LevelChanged;
@@ -83,27 +87,11 @@ namespace BachDang.Core
 
         void Update()
         {
-            if (!running || profile == null) return;
-
-            // Nước Rút Lớn chạy đồng hồ riêng và đè lên chu kỳ triều.
-            if (greatEbbTimer > 0f)
-            {
-                greatEbbTimer -= Time.deltaTime;
-                previousLevel = NormalizedLevel;
-                Recalculate();
-                LevelChanged?.Invoke(NormalizedLevel);
-
-                var ebbPhase = EvaluatePhase(NormalizedLevel - previousLevel);
-                if (ebbPhase != phase)
-                {
-                    phase = ebbPhase;
-                    PhaseChanged?.Invoke(phase);
-                }
-                return;
-            }
+            if (!running || profile == null || frozen) return;
 
             elapsed += Time.deltaTime;
             if (rehearsalTimer > 0f) rehearsalTimer -= Time.deltaTime;
+            if (riseTimer > 0f) riseTimer -= Time.deltaTime;
             previousLevel = NormalizedLevel;
             Recalculate();
 
@@ -119,13 +107,21 @@ namespace BachDang.Core
 
         void Recalculate()
         {
-            // Nước Rút Lớn đè lên mọi thứ: nó là kịch bản, không phải chu kỳ.
-            if (greatEbbTimer > 0f)
+            // Pha cắm cọc: nước cạn đứng yên, cả lòng sông lộ ra.
+            if (holdingLow)
             {
-                float elapsedInEbb = GreatEbbDuration - greatEbbTimer;
-                NormalizedLevel = elapsedInEbb < profile.greatEbbFall
-                    ? Mathf.Lerp(profile.idleFloor, 0f, elapsedInEbb / profile.greatEbbFall)
-                    : 0f;
+                NormalizedLevel = profile.plantingLevel;
+                return;
+            }
+
+            // Con nước kịch bản: mực nước do lịch đợt quyết định (3 hồi).
+            if (profile.scripted && scriptedLevel != null)
+            {
+                // Cho phép xuống tới mực cắm cọc (âm): đợt 8 nước kiệt như lúc cắm cọc.
+                float target = Mathf.Clamp(scriptedLevel(), Mathf.Min(0f, profile.plantingLevel), 1f);
+                NormalizedLevel = riseTimer > 0f
+                    ? Mathf.Lerp(riseFrom, target, Mathf.SmoothStep(0f, 1f, 1f - riseTimer / riseDuration))
+                    : target;
                 return;
             }
 
@@ -140,6 +136,62 @@ namespace BachDang.Core
                 NormalizedLevel = Mathf.Lerp(NormalizedLevel, rehearsalLevel, RehearsalDepth());
         }
 
+        // ---- con nước kịch bản ----
+
+        Func<float> scriptedLevel;
+        bool holdingLow;
+        float riseTimer, riseDuration = 1f, riseFrom;
+
+        /// <summary>Đang giữ nước cạn cho pha cắm cọc.</summary>
+        public bool IsHoldingLow => holdingLow;
+
+        /// <summary>Đang dâng từ mức cắm cọc lên đầu hồi I.</summary>
+        public bool IsRising => riseTimer > 0f && !holdingLow;
+
+        /// <summary>
+        /// Nguồn mực nước theo lịch (0..1). MatchDirector gắn
+        /// WaveRunner.ScriptedTideLevel vào đây; Core không biết gì về đợt.
+        /// </summary>
+        public void SetScript(Func<float> source)
+        {
+            scriptedLevel = source;
+            Recalculate();
+            LevelChanged?.Invoke(NormalizedLevel);
+        }
+
+        /// <summary>Giữ nước cạn (pha cắm cọc trước trận).</summary>
+        public void HoldLow()
+        {
+            if (profile == null) return;
+            holdingLow = true;
+            riseTimer = 0f;
+            Recalculate();
+            LevelChanged?.Invoke(NormalizedLevel);
+        }
+
+        /// <summary>Thôi giữ cạn: nước dâng mượt về mực kịch bản trong <paramref name="seconds"/> giây.</summary>
+        public void ReleaseLow(float seconds)
+        {
+            if (!holdingLow) return;
+            holdingLow = false;
+            StartRise(seconds);
+        }
+
+        void StartRise(float seconds)
+        {
+            riseFrom = NormalizedLevel;
+            riseDuration = Mathf.Max(0.1f, seconds);
+            riseTimer = riseDuration;
+        }
+
+        bool frozen;
+
+        /// <summary>
+        /// Trận đã phân thắng thua: ghim mực nước tại chỗ. Sau màn tổng kết không
+        /// còn gì được đổi — kể cả khi có thứ bật lại timeScale (bot chơi thử).
+        /// </summary>
+        public void FreezeLevel() => frozen = true;
+
         // ---- nước rút diễn tập (đợt 1) ----
 
         float rehearsalTimer;
@@ -150,23 +202,21 @@ namespace BachDang.Core
         /// <summary>
         /// Một lần nước rút NGẮN để dạy cơ chế cọc, đang diễn ra.
         ///
-        /// Khác Nước Rút Lớn ở chỗ quan trọng: IsGreatEbb vẫn là false. Cọc
-        /// đâm mỗi thuyền một nhát như triều rút thường, không xé liên tục, và
-        /// trận không chuyển sang cao trào. Người chơi chỉ được XEM một lần thứ
+        /// Cọc đâm mỗi thuyền như triều rút thường và trận không chuyển sang cao trào. Người chơi chỉ được XEM một lần thứ
         /// sẽ xảy ra ở phút thứ tám.
         /// </summary>
-        public bool IsRehearsal => rehearsalTimer > 0f && greatEbbTimer <= 0f;
+        public bool IsRehearsal => rehearsalTimer > 0f;
 
         /// <summary>Đã có ít nhất một lần diễn tập xong trong trận này.</summary>
         public bool RehearsalDone { get; private set; }
 
         /// <summary>
         /// Rút nước tạm thời xuống targetLevel: xuống trong fall giây, giữ hold
-        /// giây, lên lại trong rise giây. Không có tác dụng khi đang Nước Rút Lớn.
+        /// giây, lên lại trong rise giây.
         /// </summary>
         public void TriggerRehearsalEbb(float fall, float hold, float rise, float targetLevel = 0.1f)
         {
-            if (profile == null || IsGreatEbb) return;
+            if (profile == null) return;
 
             rehearsalFall = Mathf.Max(0.1f, fall);
             rehearsalHold = Mathf.Max(0f, hold);
@@ -187,34 +237,6 @@ namespace BachDang.Core
             return Mathf.SmoothStep(1f, 0f, t / rehearsalRise);
         }
 
-        float greatEbbTimer;
-
-        float GreatEbbDuration =>
-            profile == null ? 0f : profile.greatEbbFall + profile.greatEbbHold;
-
-        /// <summary>Nước Rút Lớn đang diễn ra — cọc chuyển sang chế độ xé liên tục.</summary>
-        public bool IsGreatEbb => greatEbbTimer > 0f;
-
-        /// <summary>Giây còn lại của Nước Rút Lớn. 0 nếu chưa bắt đầu hoặc đã xong.</summary>
-        public float GreatEbbRemaining => Mathf.Max(0f, greatEbbTimer);
-
-        /// <summary>
-        /// Gọi Nước Rút Lớn — cao trào của cả trận đấu.
-        ///
-        /// MatchDirector gọi khi đợt boss kết thúc. Gọi hai lần không cộng dồn:
-        /// lần sau chỉ gia hạn nếu còn dài hơn phần đang chạy.
-        /// </summary>
-        public void TriggerGreatEbb()
-        {
-            if (profile == null) return;
-
-            greatEbbTimer = Mathf.Max(greatEbbTimer, GreatEbbDuration);
-
-            previousLevel = NormalizedLevel;
-            Recalculate();
-            LevelChanged?.Invoke(NormalizedLevel);
-        }
-
         TidePhase EvaluatePhase(float delta)
         {
             if (NormalizedLevel < profile.stakeThreshold) return TidePhase.Low;
@@ -222,11 +244,10 @@ namespace BachDang.Core
             return delta < 0f ? TidePhase.Falling : TidePhase.Rising;
         }
 
-        // ĐÃ GỠ: ForceLowTide() và HoldLow() — nhảy tới điểm nước kiệt của chu kỳ
-        // rồi giữ ở đó. Cả hai vô hại về mặt biên dịch nhưng ÂM THẦM SAI từ khi
-        // triều không còn chạm ngưỡng cọc: ForceLowTide đưa nước về idleFloor
-        // (0.65), vẫn trên ngưỡng 0.40, nên cọc không thức và hàm trông như
-        // không làm gì. Thứ thay thế chúng là TriggerGreatEbb().
+        // ĐÃ GỠ: ForceLowTide() và HoldLow() bản cũ — nhảy tới điểm nước kiệt của
+        // CHU KỲ rồi giữ ở đó, tức idleFloor (0.65), vẫn trên ngưỡng cọc nên trông
+        // như không làm gì. HoldLow() hiện tại là thứ khác hẳn: ghim nước ở
+        // profile.plantingLevel (dưới ngưỡng) cho pha cắm cọc.
 
         public void SetRunning(bool value) => running = value;
     }

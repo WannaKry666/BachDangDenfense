@@ -11,7 +11,7 @@ namespace BachDang.UI
     /// Tạm thời — khi bộ kiểu Dynasty Warriors (PLAN-UXUI mục A) xong thì mọi
     /// màu và font ở đây đọc từ UIStyle, các mảnh HUD không phải sửa gì.
     /// </summary>
-    static class UIBuild
+    public static class UIBuild
     {
         public static readonly Color Ink = new(0.07f, 0.055f, 0.045f, 0.86f);
         public static readonly Color Bronze = new(0.72f, 0.54f, 0.23f, 1f);
@@ -33,6 +33,19 @@ namespace BachDang.UI
             TextAnchor.LowerRight => TextAlignmentOptions.BottomRight,
             _ => TextAlignmentOptions.Center
         };
+
+        /// <summary>
+        /// Canvas co giãn kiểu Expand quanh 1920×1080: 1920×1080 là vùng tối thiểu,
+        /// màn hẹp ngang (16:10, 4:3) có thêm chiều cao thay vì bị bóp chiều ngang
+        /// làm các khung rộng chồng lên nhau; màn siêu rộng thì thêm chiều ngang.
+        /// </summary>
+        public static void Expand(CanvasScaler scaler)
+        {
+            if (scaler == null) return;
+            scaler.uiScaleMode = CanvasScaler.ScaleMode.ScaleWithScreenSize;
+            scaler.referenceResolution = new Vector2(1920f, 1080f);
+            scaler.screenMatchMode = CanvasScaler.ScreenMatchMode.Expand;
+        }
 
         public static RectTransform Rect(string name, Transform parent)
         {
@@ -66,10 +79,62 @@ namespace BachDang.UI
             text.alignment = Align(align);
             text.color = Parchment;
             text.textWrappingMode = TextWrappingModes.NoWrap;
-            text.overflowMode = TextOverflowModes.Overflow;
+            Shrink(text, size);
             // Chữ trong suốt với con trỏ — bấm trúng chữ không được hụt nút.
             text.raycastTarget = false;
             return text;
+        }
+
+        /// <summary>
+        /// Không vừa khung thì co chữ, tối đa còn <paramref name="minRatio"/> cỡ gốc;
+        /// co hết cỡ vẫn dài thì cắt bằng "…" chứ không tràn ra ngoài khung.
+        /// Bản dịch tiếng Anh thường dài hơn tiếng Việt — đây là lưới an toàn chung.
+        /// </summary>
+        public static TMP_Text Shrink(TMP_Text text, float size, float minRatio = 0.7f)
+        {
+            text.fontSize = size;
+            text.fontSizeMax = size;
+            text.fontSizeMin = Mathf.Round(size * minRatio);
+            text.enableAutoSizing = true;
+            text.overflowMode = TextOverflowModes.Ellipsis;
+            return text;
+        }
+
+        /// <summary>Đoạn văn nhiều dòng: xuống dòng, vẫn co chữ khi khung chật.</summary>
+        public static TMP_Text Para(TMP_Text text)
+        {
+            text.textWrappingMode = TextWrappingModes.Normal;
+            return text;
+        }
+
+        /// <summary>
+        /// Chữ cố ý không có khung (mọc tự do theo nội dung): tắt co chữ và cắt "…".
+        /// </summary>
+        public static TMP_Text Free(TMP_Text text)
+        {
+            text.enableAutoSizing = false;
+            text.fontSize = text.fontSizeMax;
+            text.overflowMode = TextOverflowModes.Overflow;
+            return text;
+        }
+
+        /// <summary>
+        /// Nới chiều cao <paramref name="frame"/> cho vừa chữ (đo ở cỡ gốc, theo bề
+        /// rộng hiện tại của khung chữ), kẹp trong [min, max]. <paramref name="pad"/>
+        /// là phần khung dư ra ngoài vùng chữ (lề trên + dưới). Quá max thì để co chữ
+        /// lo phần còn lại. Gọi lại mỗi lần đổi nội dung. Trả về chiều cao mới.
+        /// </summary>
+        public static float FitHeight(TMP_Text text, RectTransform frame, float pad, float min, float max)
+        {
+            float width = text.rectTransform.rect.width;
+            float size = text.enableAutoSizing ? text.fontSizeMax : text.fontSize;
+            float keep = text.fontSize;
+            text.fontSize = size;
+            float need = text.GetPreferredValues(text.text, width, 0f).y + pad;
+            text.fontSize = keep;
+            float height = Mathf.Clamp(Mathf.Ceil(need), min, max);
+            frame.SetSizeWithCurrentAnchors(RectTransform.Axis.Vertical, height);
+            return height;
         }
 
         /// <summary>

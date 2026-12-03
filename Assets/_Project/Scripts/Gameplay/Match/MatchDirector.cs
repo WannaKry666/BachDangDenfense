@@ -1,100 +1,152 @@
 using System;
 using BachDang.Core;
 using UnityEngine;
+using UnityEngine.Splines;
 
 namespace BachDang.Gameplay
 {
+    public enum LoseReason
+    {
+        None,
+        FlagsOut,            // hết cờ — phòng tuyến vỡ
+        FlagshipBreached,    // kỳ hạm tới đài chỉ huy (luồng nó không có cọc)
+        FlagshipNotTrapped,  // (luật cũ, không còn dùng) hết nước rút mà kỳ hạm chưa mắc cọc
+        EbbExpired           // (luật cũ, không còn dùng) kỳ hạm mắc cọc nhưng không kịp đánh chìm
+    }
+
     public enum MatchState
     {
         Preparing,
-        Running,      // các đợt thường
-        BossPhase,    // kỳ hạm đã vào sông
-        GreatEbb,     // nước rút lớn — cao trào
+        Planting,     // nước cạn — bãi cọc cắm sẵn, chiếu phim đóng cọc (StakeCinematic)
+        Rising,       // "Xong — triều lên": nước dâng phủ cọc
+        Running,      // đợt 1–7
+        BossPhase,    // đợt 8 — kỳ hạm vào sông, thả quân liên tục
+        GreatEbb,     // kỳ hạm mắc cọc — TỔNG PHẢN CÔNG (tên cũ giữ để không lệch số enum)
         Won,
         Lost
     }
 
     /// <summary>
-    /// Điều phối trận đấu.
+    /// Điều phối trận đấu — bám theo diễn biến trận Bạch Đằng năm 938
+    /// (docs/PLAN-Gameplay-BamSu-TD.md, bản 2026-10-23).
     ///
-    /// Điều kiện thắng đã ĐẢO NGƯỢC so với bản cũ. Trước đây thắng bằng cách
-    /// diệt sạch mọi đợt — một điều kiện chẳng dính dáng gì tới thuỷ triều, nên
-    /// người chơi có thể bắn chết mọi thứ ở cửa sông mà không cần nhìn thước
-    /// triều lần nào, và cả hệ thống triều trở thành trang trí.
+    ///   Planting -> Rising -> Running -> BossPhase -> GreatEbb -> Won | Lost
     ///
-    /// Nay:
+    ///  · Planting: nước cạn, bãi cọc cắm sẵn (PrePlant) trồi lên trong phim đóng cọc
+    ///    (StakeCinematic, 2026-10-27 — người chơi không tự cắm nữa). Hết phim triều tự lên.
+    ///  · Rising: nước dâng phủ cọc trong TideProfile.floodRiseSeconds giây.
+    ///  · Running: 7 đợt. Mực nước theo từng đợt (WaveData.tideAtEnd): triều rút DẦN
+    ///    từ đợt 6, cọc trồi theo dải và mạnh dần. Lần đầu cọc lộ: phục binh lau sậy bật dậy.
+    ///  · BossPhase: đợt 8 thả liên tục tới khi kỳ hạm chìm. Nước kiệt đúng lúc kỳ hạm
+    ///    tới vùng hợp lưu (WaveRunner.ScriptedTideLevel theo tiến độ kỳ hạm).
+    ///  · GreatEbb: kỳ hạm MẮC CỌC (Flagship.TrappedOnStakes) — mất giáp, Tổng phản
+    ///    công ùa ra. Không còn đồng hồ nước rút cố định.
     ///
-    ///   Preparing -> Running -> BossPhase -> GreatEbb -> Won | Lost
-    ///
-    ///  · THẮNG khi kỳ hạm chết trên bãi cọc trong lúc NƯỚC RÚT LỚN. Nước rút
-    ///    tự nó không phải là thắng — cọc phải trừ hết máu kỳ hạm đã.
-    ///  · THẮNG khi kỳ hạm bị bắn hết máu TRƯỚC nước rút: Hoằng Tháo quay đầu
-    ///    rút quân, trận kết thúc sau một nhịp ngắn.
-    ///  · THUA khi hết lá cờ, hoặc khi kỳ hạm sống sót qua bãi cọc và thoát ra
-    ///    cửa sông — nghĩa là người chơi đã bỏ bê việc gia cố bãi cọc.
-    ///
-    /// Người chơi KHÔNG THỂ giết hết địch. Việc của họ là cầm cự đủ lâu.
-    ///
-    /// Một chỗ cố ý khác bản cũ: kỳ hạm không còn quay đầu vì tụt máu. Luật cũ
-    /// phạt người chơi vì bắn mạnh, vô lý với một game tower defense. Nay chính
-    /// NƯỚC RÚT làm cả hạm đội hoảng loạn quay đầu — vừa đúng lịch sử, vừa khiến
-    /// cú kết hoành tráng hơn vì cả hạm đội cùng quay một lúc.
+    /// THẮNG: kỳ hạm hết máu sau khi mắc cọc → phim chìm (FlagshipSinkCinematic) → CompleteFinale.
+    /// THUA: hết cờ, hoặc kỳ hạm tới đài chỉ huy (luồng nó không có cọc giữ lại).
+    /// Hạm đội KHÔNG quay đầu (docs/PLAN-NuocRut-KhongThaoChay.md).
     /// </summary>
     public sealed class MatchDirector : MonoBehaviour
     {
         public static MatchDirector Instance { get; private set; }
 
+        /// <summary>Khung hình một đoạn phim vừa kết thúc / bị bỏ qua — cú bấm ấy đã dùng để bỏ qua.</summary>
+        public static int CinematicEndedFrame { get; private set; } = -1;
+
+        public static void MarkCinematicEnded() => CinematicEndedFrame = Time.frameCount;
+
+        /// <summary>Đang chiếu phim (HUD ẩn, camera bị chiếm), hoặc phim vừa bị bỏ qua trong khung hình này.</summary>
+        public static bool CinematicBusy =>
+            (LureCinematic.Current != null && LureCinematic.Current.Playing)
+            || (FlagshipSinkCinematic.Current != null && FlagshipSinkCinematic.Current.Playing)
+            || (CounterattackCinematic.Current != null && CounterattackCinematic.Current.Playing)
+            || (StakeCinematic.Current != null && StakeCinematic.Current.Playing)
+            || StoryPlaying
+            || CinematicEndedFrame == Time.frameCount;
+
+        /// <summary>Phim tranh kể sử đang chiếu (BachDang.UI.StoryPlayer tự báo — lớp UI nằm trên lớp này).</summary>
+        public static bool StoryPlaying;
+
+        /// <summary>Bỏ qua phim tranh ngay (bot chơi thử) — StoryPlayer đọc.</summary>
+        public static bool StoryAutoSkip;
+
+        /// <summary>
+        /// Phím tắt gameplay (quân lệnh, cắm cọc…) không được làm gì: menu / màn kết
+        /// thúc đang đè, đang chiếu phim, hoặc trận đã phân thắng thua.
+        /// </summary>
+        public static bool InputLocked =>
+            GameSpeed.Held || CinematicBusy || (Instance != null && (Instance.IsOver || Instance.finale));
+
         [SerializeField] WaveRunner waves;
         [SerializeField] EconomySystem economy;
 
-        [Tooltip("Chờ bấy nhiêu giây sau khi Nước Rút Lớn kết thúc rồi mới " +
-                 "kết luận kỳ hạm đã thoát.")]
-        [SerializeField] float ebbGrace = 3f;
+        [Header("Pha cắm cọc")]
+        [Tooltip("Bật (bám sử): trận mở đầu lúc nước cạn, bãi cọc cắm sẵn trồi lên trong phim đóng cọc " +
+                 "rồi triều lên.\nTắt: bãi cọc Perlin cắm sẵn, vào thẳng đợt 1 như bản cũ.")]
+        [SerializeField] bool plantingPhase = true;
+
+        [Tooltip("Luật cũ (captureMode của kỳ hạm): bắt được Hoằng Tháo thì chờ bấy nhiêu giây rồi báo THẮNG.")]
+        [Min(0f)][SerializeField] float captureWinDelay = 2.5f;
+
+        bool finale;
+        float finaleTimer;
+
+        [Tooltip("Phim kỳ hạm chìm không báo xong trong bấy nhiêu giây (giờ thật) thì tự kết trận.")]
+        [Min(5f)][SerializeField] float finaleFailsafe = 25f;
+
+        /// <summary>Kỳ hạm đang chìm (phim kết trận) — mọi điều kiện thua tạm dừng.</summary>
+        public bool InFinale => finale;
 
         [Header("Diễn tập — đợt 1")]
         [Tooltip("Trong đợt đầu, cho nước rút ngắn một lần khi thuyền đầu tiên vào " +
-                 "bãi cọc, để người chơi TẬN MẮT thấy cọc làm gì trước phút thứ tám.\n\n" +
-                 "TẮT mặc định (2026-09-25): người chơi thử thấy cọc tự dưng trồi lên ở " +
-                 "đợt 1 và tưởng là lỗi. Giữ luật 8 đợt không có cọc cho rõ ràng.")]
+                 "bãi cọc. TẮT mặc định (2026-09-25).")]
         [SerializeField] bool rehearsalEnabled = false;
 
         public bool RehearsalEnabled => rehearsalEnabled;
 
-        [Tooltip("Không có thuyền nào vào bãi cọc sau bấy nhiêu giây thì vẫn rút.")]
         [Min(1f)][SerializeField] float rehearsalMaxWait = 15f;
-
         [SerializeField] float rehearsalFall = 1.5f;
         [SerializeField] float rehearsalHold = 4f;
         [SerializeField] float rehearsalRise = 3f;
-
-        [Tooltip("Mực nước đáy của lần diễn tập. Phải đủ thấp để một nhát cọc " +
-                 "giết được Mông đồng: sát thương = baseDamage × độ nông.")]
         [Range(0f, 0.35f)][SerializeField] float rehearsalLevel = 0.1f;
 
-        [Tooltip("Kỳ hạm bị bắn hết máu thì quay đầu rút quân; chờ bấy nhiêu giây " +
-                 "rồi mới báo THẮNG, để người chơi kịp thấy nó bỏ chạy.")]
+        [Tooltip("Luật cũ (allowFrontlineDefeat của kỳ hạm): bị bắn hết máu khi chưa mắc cọc thì " +
+                 "chờ bấy nhiêu giây rồi báo THẮNG.")]
         [Min(0f)][SerializeField] float defeatWinDelay = 2.5f;
 
-        float graceTimer;
         float defeatTimer = -1f;
-        int flagshipsSunk;
-        bool flagshipEscaped;
+        float captureTimer = -1f;
+        float riseTimer = -1f;
+        bool flagshipBreached;
+        bool ambushSignalled;
+
+        /// <summary>Hiệu lệnh phục kích đã phát (triều rút lần đầu) — phục binh dựng sau đó bật dậy ngay.</summary>
+        public bool AmbushSignalled => ambushSignalled;
+        bool unguardedChecked;
+        bool prePlanted;
+        StakeField field;
 
         public MatchState State { get; private set; } = MatchState.Preparing;
+
+        /// <summary>Trận đã phân thắng thua.</summary>
+        public bool IsOver => State == MatchState.Won || State == MatchState.Lost;
         public WaveRunner Waves => waves;
+        public bool PlantingPhase => plantingPhase;
 
         public event Action<MatchState> StateChanged;
 
-        /// <summary>
-        /// Giây còn lại cho tới NƯỚC RÚT LỚN — đồng hồ thắng cuộc.
-        ///
-        /// Đây là câu trả lời cho "tôi phải sống thêm bao lâu nữa", thứ duy nhất
-        /// giữ cho tám phút cầm cự có nghĩa. EbbClock hiện nó to và luôn hiện.
-        /// </summary>
-        public float SecondsUntilGreatEbb =>
-            State == MatchState.GreatEbb || State == MatchState.Won || State == MatchState.Lost
-                ? 0f
-                : waves != null ? waves.SecondsUntilLastWaveEnds : 0f;
+        /// <summary>Số thuyền từng bị bãi cọc xé (sa bẫy).</summary>
+        public int TrappedCount => field != null ? field.TrappedCount : 0;
+
+        /// <summary>Luật cũ (captureMode): kỳ hạm đang mắc cọc chờ bắt (null nếu chưa).</summary>
+        public Flagship WreckedFlagship { get; private set; }
+
+        /// <summary>Luật cũ (captureMode): bắt được Hoằng Tháo sau bấy nhiêu giây kể từ lúc mắc cọc.</summary>
+        public float CaptureSeconds { get; private set; } = -1f;
+
+        /// <summary>Giây còn lại tới đầu đợt 8 — "NƯỚC KIỆT SAU" trên đồng hồ.</summary>
+        public float SecondsUntilLowWater =>
+            State == MatchState.Running && waves != null ? waves.SecondsUntilBossWave : 0f;
 
         void Awake()
         {
@@ -104,6 +156,11 @@ namespace BachDang.Gameplay
                 return;
             }
             Instance = this;
+
+            // Trước mọi Start: bãi cọc dựng lưới ở Start của nó, và phải biết trước
+            // là lòng sông để trống cho người chơi cắm hay cắm sẵn theo Perlin.
+            field = UnityEngine.Object.FindFirstObjectByType<StakeField>();
+            if (field != null) field.autoLayout = !plantingPhase;
         }
 
         void OnDestroy()
@@ -115,6 +172,7 @@ namespace BachDang.Gameplay
         {
             if (waves == null) waves = UnityEngine.Object.FindFirstObjectByType<WaveRunner>();
             if (economy == null) economy = UnityEngine.Object.FindFirstObjectByType<EconomySystem>();
+            if (field == null) field = StakeField.Existing;
 
             if (waves == null)
             {
@@ -123,47 +181,250 @@ namespace BachDang.Gameplay
             }
 
             waves.WaveStarted += OnWaveStarted;
-            waves.AllWavesFinished += OnAllWavesFinished;
+
+            // Đoạn phim khiêu chiến trước đợt 1 — tự gắn nếu cảnh chưa có.
+            if (UnityEngine.Object.FindFirstObjectByType<LureCinematic>() == null)
+                gameObject.AddComponent<LureCinematic>();
+            // Doanh trại tặng đầu trận — thuyền khiêu chiến về nhập vào đây.
+            if (UnityEngine.Object.FindFirstObjectByType<StarterBarracks>() == null)
+                gameObject.AddComponent<StarterBarracks>();
+
+            // Con nước kịch bản: mực nước theo từng đợt.
+            var tide = TideSystem.Instance;
+            if (tide != null) tide.SetScript(() => waves.ScriptedTideLevel(tide.Profile));
+
+            if (plantingPhase)
+            {
+                // Nước cạn: bãi cọc cắm ở Update đầu tiên (lưới bãi cọc dựng ở Start của nó), rồi chiếu phim.
+                tide?.HoldLow();
+                SetState(MatchState.Planting);
+                return;
+            }
 
             SetState(MatchState.Running);
             waves.Begin();
         }
 
-        void OnEnable()
+        /// <summary>
+        /// Bãi cọc cắm sẵn (2026-10-27): cách bot cắm — 70% quanh chỗ hạm đội đợt 8 nằm lúc nước
+        /// rút (EbbForecast), 30% dọc luồng kỳ hạm — và luôn có cọc ở Ô Nước Kiệt, chỗ kỳ hạm mắc.
+        /// Tất định, trận nào cũng như nhau. Rồi chiếu phim đóng cọc; không chiếu được thì triều lên ngay.
+        /// </summary>
+        void PrePlant()
         {
-            Flagship.Sunk += OnFlagshipSunk;
-            Flagship.Escaped += OnFlagshipEscaped;
-            Flagship.Defeated += OnFlagshipDefeated;
+            prePlanted = true;
+            if (field != null)
+            {
+                field.AutoPlant(1f, 0.7f);
+                if (!LowWaterCellStaked()) StakeLowWaterCell();
+            }
+
+            var cine = StakeCinematic.Current;
+            if (cine == null) cine = gameObject.AddComponent<StakeCinematic>();
+            if (!cine.Play(field, waves.RiverRoute, waves.LowWaterCellPosition)) FinishPlanting(force: true);
         }
 
-        void OnFlagshipSunk(Flagship _) => flagshipsSunk++;
-
-        // Kỳ hạm đã thua mà chạy thoát thì không phải thua màn — nó rút vì thua.
-        void OnFlagshipEscaped(Flagship f)
+        /// <summary>Cắm kín các ô sông trong bán kính Ô Nước Kiệt.</summary>
+        void StakeLowWaterCell()
         {
-            if (f != null && f.IsDefeated) return;
-            flagshipEscaped = true;
+            var grid = GridManager.Instance;
+            if (grid == null) return;
+            var centre = grid.WorldToCell(waves.LowWaterCellPosition);
+            int r = Mathf.CeilToInt(lowWaterCellRadius);
+            for (int y = -r; y <= r; y++)
+            for (int x = -r; x <= r; x++)
+            {
+                if (x * x + y * y > lowWaterCellRadius * lowWaterCellRadius) continue;
+                var c = new Vector2Int(centre.x + x, centre.y + y);
+                if (grid.GetTile(c) == TileType.River) field.ForcePlant(c);
+            }
         }
 
         /// <summary>
-        /// Kỳ hạm bị bắn hết máu và rút quân → thắng, sau một nhịp ngắn để
-        /// người chơi kịp thấy nó quay đầu trước khi bảng kết quả che mất.
+        /// Triều lên: khoá bãi cọc, nước dâng phủ cọc, rồi vào hồi I. Phim đóng cọc gọi khi sang
+        /// cảnh triều lên. Gọi lại khi không ở pha cắm cọc thì không làm gì.
+        ///
+        /// Không <paramref name="force"/> thì vẫn đòi luồng kỳ hạm có cọc (<see cref="FlagshipLaneGuarded"/>)
+        /// — bãi cắm sẵn luôn qua cổng này.
         /// </summary>
-        void OnFlagshipDefeated(Flagship _)
+        public bool FinishPlanting(bool force = false)
         {
-            if (State == MatchState.Won || State == MatchState.Lost) return;
-            if (defeatTimer < 0f) defeatTimer = defeatWinDelay;
+            if (State != MatchState.Planting) return false;
+            if (!force && !FlagshipLaneGuarded()) return false;
+
+            if (field != null) field.PlantingOpen = false;
+
+            var tide = TideSystem.Instance;
+            float seconds = tide != null && tide.Profile != null ? tide.Profile.floodRiseSeconds : 0f;
+            tide?.ReleaseLow(seconds);
+
+            riseTimer = seconds;
+            SetState(MatchState.Rising);
+            if (riseTimer <= 0f) BeginWaves();
+            return true;
+        }
+
+        void BeginWaves()
+        {
+            riseTimer = -1f;
+            SetState(MatchState.Running);
+            if (pendingJump >= 0) { JumpNow(pendingJump); pendingJump = -1; }
+            else waves.Begin();
+        }
+
+        int pendingJump = -1;
+
+        /// <summary>
+        /// Phím demo (DebugControls F8): tua thẳng tới đợt <paramref name="index"/> (0-based).
+        /// Còn đang chiếu phim đóng cọc / triều lên thì hẹn lại, vào lịch là tua ngay.
+        /// Đợt kỳ hạm đã tới, đang phản công hay trận đã xong thì không làm gì.
+        /// </summary>
+        /// <returns>false nếu không tua được.</returns>
+        public bool DemoJumpTo(int index)
+        {
+            if (waves == null || IsOver || finale) return false;
+            if (State == MatchState.BossPhase || State == MatchState.GreatEbb) return false;
+            if (State == MatchState.Planting || State == MatchState.Rising || State == MatchState.Preparing)
+            {
+                pendingJump = index;
+                return true;
+            }
+            JumpNow(index);
+            return true;
+        }
+
+        void JumpNow(int index)
+        {
+            // Phim khiêu chiến chỉ dành cho đợt 1 — tua qua thì bỏ, doanh trại tặng tự thả thuyền.
+            var lure = LureCinematic.Current;
+            if (lure != null) lure.Cancel();
+
+            // Giặc của các đợt bị bỏ qua (cả chiếc còn ngoài biển) rút khỏi bàn cờ.
+            var ships = UnityEngine.Object.FindObjectsByType<EnemyShip>(FindObjectsSortMode.None);
+            for (int i = 0; i < ships.Length; i++)
+                if (ships[i] != null && ships[i].Flagship == null) ships[i].Retire();
+
+            waves.BeginAt(index);
+            Debug.Log($"[MatchDirector] DEMO — tua tới đợt {index + 1}.");
+        }
+
+        void OnEnable()
+        {
+            Flagship.Breached += OnFlagshipBreached;
+            Flagship.Defeated += OnFlagshipDefeated;
+            Flagship.Wrecked += OnFlagshipWrecked;
+            Flagship.Captured += OnFlagshipCaptured;
+            Flagship.Sinking += OnFlagshipSinking;
+            Flagship.TrappedOnStakes += OnFlagshipTrapped;
         }
 
         void OnDisable()
         {
-            Flagship.Sunk -= OnFlagshipSunk;
-            Flagship.Escaped -= OnFlagshipEscaped;
+            Flagship.Breached -= OnFlagshipBreached;
             Flagship.Defeated -= OnFlagshipDefeated;
+            Flagship.Wrecked -= OnFlagshipWrecked;
+            Flagship.Captured -= OnFlagshipCaptured;
+            Flagship.Sinking -= OnFlagshipSinking;
+            Flagship.TrappedOnStakes -= OnFlagshipTrapped;
 
             if (waves == null) return;
             waves.WaveStarted -= OnWaveStarted;
-            waves.AllWavesFinished -= OnAllWavesFinished;
+        }
+
+        // Kỳ hạm tới đài chỉ huy: thua — trừ khi theo luật cũ nó đã bị đánh bại.
+        void OnFlagshipBreached(Flagship f)
+        {
+            if (f != null && (f.IsDefeated || f.IsCaptured || f.IsSinking)) return;
+            flagshipBreached = true;
+        }
+
+        void OnFlagshipDefeated(Flagship _)
+        {
+            if (IsOver) return;
+            if (defeatTimer < 0f) defeatTimer = defeatWinDelay;
+        }
+
+        void OnFlagshipWrecked(Flagship f)
+        {
+            WreckedFlagship = f;
+            // Không máu: không lia camera (2026-10-23) — phim duy nhất là phim chìm.
+            if (f != null && f.NoHealth) return;
+            CameraDirector.Focus(f != null ? f.transform.position : Vector3.zero);
+        }
+
+        /// <summary>
+        /// Kỳ hạm mắc cọc: TỔNG PHẢN CÔNG. Sử chép nước triều rút, thuyền giặc mắc
+        /// cọc, Ngô Quyền tung quân ra đánh. Không còn đồng hồ đếm — đúng lúc nó mắc.
+        /// </summary>
+        void OnFlagshipTrapped(Flagship f)
+        {
+            if (IsOver || State == MatchState.GreatEbb) return;
+            SetState(MatchState.GreatEbb);
+            LaunchCounterattack(f);
+            if (!ambushSignalled) SignalAmbush();
+        }
+
+        /// <summary>
+        /// Ban Tổng phản công (một lần) và chiếu phim của nó (2026-10-26, người dùng yêu cầu —
+        /// thay luật "không lia camera" 2026-10-23). Kỳ hạm chưa rõ thì tìm chiếc đang mắc / còn sống.
+        /// </summary>
+        void LaunchCounterattack(Flagship f)
+        {
+            if (!Counterattack.Instance.Launch() || finale) return;
+            if (f == null)
+            {
+                var all = Flagship.Active;
+                for (int i = 0; i < all.Count; i++)
+                    if (all[i] != null && !all[i].IsSinking) { f = all[i]; break; }
+            }
+            var cine = CounterattackCinematic.Current;
+            if (cine == null) cine = gameObject.AddComponent<CounterattackCinematic>();
+            cine.Play(f, waves != null ? waves.LowWaterCellPosition : Vector3.zero);
+        }
+
+        /// <summary>
+        /// Kỳ hạm hết máu giữa bãi cọc (Flagship.Sinking): bật phim kết trận. Từ giờ
+        /// không còn điều kiện thua nào — phim báo xong qua CompleteFinale.
+        /// </summary>
+        void OnFlagshipSinking(Flagship f)
+        {
+            if (IsOver || finale) return;
+            finale = true;
+            finaleTimer = 0f;
+            if (f != null && f.NoHealth) CaptureSeconds = f.SecondsSinceWrecked;
+            GameAudio.Play(Sfx.Victory);
+            // Thắng đã định: thôi thả quân, không thì tàu đợt 8 lọt qua trừ cờ trong lúc chiếu phim.
+            if (waves != null) waves.Stop();
+
+            var counterFilm = CounterattackCinematic.Current;
+            if (counterFilm != null) counterFilm.Stop();   // phim chìm giành camera
+            var cine = FlagshipSinkCinematic.Current;
+            if (cine == null) cine = gameObject.AddComponent<FlagshipSinkCinematic>();
+            cine.Play(f);
+        }
+
+        /// <summary>
+        /// Phim kỳ hạm chìm đã xong (hoặc bị bỏ qua): giặc còn lại tan, báo THẮNG.
+        /// </summary>
+        public void CompleteFinale()
+        {
+            if (IsOver) return;
+            finale = false;
+
+            var ships = UnityEngine.Object.FindObjectsByType<EnemyShip>(FindObjectsSortMode.None);
+            for (int i = 0; i < ships.Length; i++)
+                if (ships[i] != null && ships[i].enabled && ships[i].Flagship == null) ships[i].Retire();
+
+            SetState(MatchState.Won);
+        }
+
+        void OnFlagshipCaptured(Flagship f)
+        {
+            if (IsOver) return;
+            CaptureSeconds = f != null ? f.SecondsSinceWrecked : 0f;
+            captureTimer = captureWinDelay;
+            GameAudio.Play(Sfx.Victory);
+            if (f != null) f.Scuttle();   // Hoằng Tháo bị giết; kỳ hạm chìm giữa bãi cọc
         }
 
         void OnWaveStarted(int index, WaveData wave)
@@ -172,11 +433,6 @@ namespace BachDang.Gameplay
             if (index == 0 && rehearsalEnabled) StartCoroutine(Rehearsal());
         }
 
-        /// <summary>
-        /// Chờ thuyền đầu tiên lọt vào bãi cọc rồi rút nước một lần ngắn.
-        /// Chờ thuyền chứ không hẹn giờ: rút lúc lòng sông còn trống thì người
-        /// chơi chỉ thấy nước xuống rồi lên, không thấy cọc làm được gì.
-        /// </summary>
         System.Collections.IEnumerator Rehearsal()
         {
             float waited = 0f;
@@ -196,71 +452,109 @@ namespace BachDang.Gameplay
 
         static bool ShipOverStakes()
         {
-            var field = StakeField.Existing;
-            if (field == null) return false;
+            var stakes = StakeField.Existing;
+            if (stakes == null) return false;
 
             var ships = EnemyRegistry.Active;
             for (int i = 0; i < ships.Count; i++)
             {
                 var ship = ships[i];
-                if (ship != null && ship.IsAlive && field.HasStakeAt(ship.transform.position))
+                if (ship != null && ship.IsAlive && stakes.HasStakeAt(ship.transform.position))
                     return true;
             }
             return false;
         }
 
-        /// <summary>Đợt cuối kết thúc — nước rút, và hạm đội quay đầu.</summary>
-        void OnAllWavesFinished() => BeginGreatEbb();
-
         /// <summary>
-        /// Vào NƯỚC RÚT LỚN: đổi trạng thái, rút nước, cả hạm đội quay đầu.
-        ///
-        /// Mọi đường dẫn tới nước rút đều phải đi qua đây — hết lịch, phím thử T.
-        /// Gọi thẳng TideSystem thì nước rút thật nhưng trận vẫn kẹt ở BossPhase,
-        /// hạm đội không quay đầu, không ai kết luận thắng thua, rồi hết lịch lại
-        /// gọi nước rút lần nữa.
+        /// Phím thử T (DebugControls): giả như kỳ hạm vừa mắc cọc — vào Tổng phản công ngay.
         /// </summary>
-        /// <returns>false nếu đã ở nước rút hoặc trận đã xong.</returns>
+        /// <returns>false nếu chưa vào trận, đã phản công, hoặc trận đã xong.</returns>
         public bool BeginGreatEbb()
         {
-            if (State == MatchState.GreatEbb || State == MatchState.Won || State == MatchState.Lost)
+            if (State == MatchState.GreatEbb || IsOver
+                || State == MatchState.Planting || State == MatchState.Rising)
                 return false;
-
-            if (waves != null && !waves.AllWavesSpawned) waves.EndEarly();
-
-            SetState(MatchState.GreatEbb);
-            TideSystem.Instance?.TriggerGreatEbb();
-            OrderFleetToFlee();
+            OnFlagshipTrapped(null);
             return true;
         }
 
         /// <summary>
-        /// Nước cạn dưới chân — cả hạm đội hoảng loạn quay đầu cùng một lúc,
-        /// lao ngược qua chính bãi cọc mà chúng vừa đi qua lúc tiến vào.
+        /// Hiệu lệnh phục kích: phục binh lau sậy bật dậy LẦN LƯỢT theo dải, cùng
+        /// nhịp với cọc lộ — gần cửa sông trước, thượng nguồn sau. Gọi lần đầu khi
+        /// triều rút tới mức dải cọc đầu tiên lộ ra (đợt 6).
         /// </summary>
-        void OrderFleetToFlee()
+        void SignalAmbush()
         {
-            var flagships = Flagship.Active;
-            for (int i = 0; i < flagships.Count; i++)
-                if (flagships[i] != null) flagships[i].BeginRetreat();
+            ambushSignalled = true;
+            var tide = TideSystem.Instance;
+            float spread = tide != null && tide.Profile != null ? tide.Profile.greatEbbFall : 8f;
+            var route = waves != null ? waves.RiverRoute : null;
 
-            // Thuyền thường cũng quay đầu. Bản trước chỉ kỳ hạm chạy, còn cả hạm
-            // đội vẫn tiến và làm mất cờ ngay giữa cú kết — người chơi thua vì
-            // mấy chiếc thuyền lẻ trong lúc đang nhìn bãi cọc xé kỳ hạm.
-            // Quét cả scene chứ không hỏi EnemyRegistry: thuyền còn ngoài biển chưa
-            // vào danh sách, bỏ sót thì chúng vào sông giữa lúc nước rút. Chạy một
-            // lần mỗi trận nên không đáng lo chi phí.
-            var ships = UnityEngine.Object.FindObjectsByType<EnemyShip>(FindObjectsSortMode.None);
-            for (int i = 0; i < ships.Length; i++)
-                if (ships[i] != null && ships[i].Flagship == null) ships[i].BeginFlee();
+            var towers = TowerRegistry.Active;
+            for (int i = 0; i < towers.Count; i++)
+            {
+                var t = towers[i];
+                if (t == null || !t.IsAmbush || t.AmbushStruck) continue;
+                float progress = route != null ? NearestProgress(route, t.transform.position) : 0f;
+                t.RevealAmbush(progress * spread);
+            }
+            Debug.Log("[MatchDirector] Triều rút — cọc trồi, phục binh lau sậy bật dậy.");
+        }
+
+        static float NearestProgress(SplineContainer route, Vector3 point, int samples = 64)
+        {
+            float best = float.PositiveInfinity, bestT = 0f;
+            for (int i = 0; i <= samples; i++)
+            {
+                float t = i / (float)samples;
+                Vector3 p = route.EvaluatePosition(t);
+                p.y = point.y;
+                float d = (p - point).sqrMagnitude;
+                if (d < best) { best = d; bestT = t; }
+            }
+            return bestT;
         }
 
         void Update()
         {
-            if (State == MatchState.Won || State == MatchState.Lost) return;
+            if (IsOver) return;
 
-            // Kỳ hạm đã bị bắn hết máu và đang rút quân: trận đã thắng, chỉ
-            // chờ hết nhịp. Đặt trước mọi điều kiện thua — nó thua trước rồi.
+            // Phim kỳ hạm chìm: thắng đã định, chỉ chờ phim. Không xét thua.
+            if (finale)
+            {
+                finaleTimer += Time.unscaledDeltaTime;
+                if (finaleTimer >= finaleFailsafe)
+                {
+                    // Qua phim để nó trả camera và tốc độ phim — gọi thẳng CompleteFinale thì
+                    // game giữ mãi tốc độ chậm của phim và camera kẹt ở cận cảnh.
+                    var film = FlagshipSinkCinematic.Current;
+                    if (film != null && film.Playing) film.Skip();
+                    else CompleteFinale();
+                }
+                return;
+            }
+
+            if (State == MatchState.Rising)
+            {
+                riseTimer -= Time.deltaTime;
+                if (riseTimer <= 0f) BeginWaves();
+                return;
+            }
+            if (State == MatchState.Planting)
+            {
+                if (!prePlanted && (field == null || field.Built)) PrePlant();
+                return;
+            }
+
+            // Luật cũ (captureMode): đã bắt được Hoằng Tháo, chỉ chờ hết nhịp.
+            if (captureTimer >= 0f)
+            {
+                captureTimer -= Time.deltaTime;
+                if (captureTimer <= 0f) SetState(MatchState.Won);
+                return;
+            }
+
+            // Luật cũ: kỳ hạm bị bắn hết máu khi chưa mắc cọc và rút quân.
             if (defeatTimer >= 0f)
             {
                 defeatTimer -= Time.deltaTime;
@@ -268,82 +562,150 @@ namespace BachDang.Gameplay
                 return;
             }
 
-            if (economy != null && economy.OutOfFlags)
+            if (flagshipBreached || (economy != null && economy.OutOfFlags))
             {
-                SetState(MatchState.Lost);
+                Lose(flagshipBreached ? LoseReason.FlagshipBreached : LoseReason.FlagsOut);
                 return;
             }
 
-            if (State != MatchState.GreatEbb) return;
-
-            if (flagshipEscaped)
-            {
-                SetState(MatchState.Lost);
-                return;
-            }
-
-            CheckEbbOutcome();
-        }
-
-        /// <summary>
-        /// Phân định trong lúc NƯỚC RÚT LỚN.
-        ///
-        /// Nước rút KHÔNG phải là thắng — nó chỉ làm cọc trồi lên và bắt đầu
-        /// xé thuyền. Thắng khi và chỉ khi bãi cọc thật sự đánh chìm kỳ hạm.
-        /// Hết nước rút (cộng thời gian chờ) mà kỳ hạm chưa chìm thì thua: nó
-        /// đã chịu được cả bãi cọc, hoặc chẳng có kỳ hạm nào trên sông để giết.
-        ///
-        /// Bản cũ lấy "không tìm thấy object kỳ hạm nào" làm thắng. Chơi thử
-        /// cho thấy nó thắng ngay khung hình nước vừa rút: kỳ hạm chưa vào
-        /// sông, hoặc đã lọt qua, hoặc vừa bị Destroy lúc thoát — cả ba đều
-        /// "không còn object", và cả ba đều bị tính nhầm là cọc giết.
-        /// </summary>
-        void CheckEbbOutcome()
-        {
-            if (flagshipsSunk > 0 && !FlagshipAfloat())
-            {
-                SetState(MatchState.Won);
-                return;
-            }
-
+            // Lần đầu cọc lộ ra (triều rút tới dải đầu tiên): phục binh bật dậy.
             var tide = TideSystem.Instance;
-            if (tide != null && tide.IsGreatEbb) { graceTimer = 0f; return; }
+            if (!ambushSignalled && tide != null && !tide.IsHoldingLow && tide.StakesActive) SignalAmbush();
 
-            graceTimer += Time.deltaTime;
-            if (graceTimer >= ebbGrace) SetState(MatchState.Lost);
+            // Nước kiệt về mực cắm cọc (kỳ hạm tới điểm nước kiệt, 2026-10-23): thủy quân
+            // mai phục xuất kích ngay, không chờ kỳ hạm mắc cọc.
+            if (waves != null && waves.LowWaterReached && !Counterattack.HasLaunched)
+            {
+                LaunchCounterattack(null);
+                if (!ambushSignalled) SignalAmbush();
+            }
+
+            // Kỳ hạm vừa vào sông: luồng phía trước nó có cọc không — báo ngay nếu không.
+            if (!unguardedChecked && State == MatchState.BossPhase && FlagshipInRiver())
+            {
+                unguardedChecked = true;
+                FlagshipUnguarded = ComputeFlagshipUnguarded();
+                if (FlagshipUnguarded) Debug.Log("[MatchDirector] Kỳ hạm vào sông — không cọc nào kịp trồi trên luồng nó.");
+            }
         }
 
-        /// <summary>Còn kỳ hạm nào đang nổi trên sông không.</summary>
-        static bool FlagshipAfloat()
+        static bool FlagshipInRiver()
         {
             var flagships = Flagship.Active;
             for (int i = 0; i < flagships.Count; i++)
             {
                 var f = flagships[i];
-                if (f == null || f.HasEscaped) continue;
-
-                var ship = f.Ship;
-                if (ship != null && ship.IsAlive) return true;
+                if (f != null && f.Ship != null && f.Ship.IsAlive && !f.Ship.IsApproaching) return true;
             }
             return false;
+        }
+
+        /// <summary>Vì sao thua — màn tổng kết nói "lần sau…" theo lý do này.</summary>
+        public LoseReason LoseReason { get; private set; } = LoseReason.None;
+
+        void Lose(LoseReason reason)
+        {
+            LoseReason = reason;
+            SetState(MatchState.Lost);
+        }
+
+        /// <summary>
+        /// Luồng kỳ hạm, từ chỗ nó đang đứng trở lên, không có ô cọc nào KỊP TRỒI khi nó
+        /// đi qua: nó sẽ không mắc cọc, nên không chìm được và sẽ tới đài chỉ huy — báo
+        /// ngay khi nó vào sông.
+        /// </summary>
+        public bool FlagshipUnguarded { get; private set; }
+
+        bool ComputeFlagshipUnguarded()
+        {
+            var flagships = Flagship.Active;
+            for (int i = 0; i < flagships.Count; i++)
+            {
+                var f = flagships[i];
+                if (f == null || f.Ship == null || !f.Ship.IsAlive || f.Ship.Route == null) continue;
+                return !LaneTrapsFlagship(f.Ship.Route, f.Ship.PathProgress);
+            }
+            return false;
+        }
+
+        /// <summary>
+        /// Bãi cọc hiện tại có làm kỳ hạm mắc cọc trên luồng của nó không (lạch giữa,
+        /// WaveRunner.RiverRoute) — hỏi được từ pha cắm cọc, trước khi kỳ hạm tồn tại.
+        /// "Xong — triều lên" hỏi đây để cảnh báo trước khi khoá bãi cọc.
+        /// </summary>
+        public bool FlagshipLaneGuarded() => LaneTrapsFlagship(waves != null ? waves.RiverRoute : null, 0f);
+
+        [Tooltip("Kỳ hạm không máu: trong bán kính bấy nhiêu ô quanh Ô Nước Kiệt phải có cọc mới cho triều lên.")]
+        [Min(0.5f)][SerializeField] float lowWaterCellRadius = 2.5f;
+
+        /// <summary>Bán kính Ô Nước Kiệt (ô lưới) — vòng đánh dấu trên mặt sông dùng chung.</summary>
+        public float LowWaterCellRadius => lowWaterCellRadius;
+
+        /// <summary>Kỳ hạm không máu: quanh Ô Nước Kiệt có ít nhất một ô cọc — chỗ nó sẽ mắc.</summary>
+        public bool LowWaterCellStaked()
+        {
+            var stakes = StakeField.Existing;
+            var grid = GridManager.Instance;
+            if (stakes == null || waves == null) return false;
+            float cell = grid != null ? grid.CellSize : 1f;
+            Vector3 centre = waves.LowWaterCellPosition;
+            int r = Mathf.CeilToInt(lowWaterCellRadius);
+            for (int y = -r; y <= r; y++)
+            for (int x = -r; x <= r; x++)
+            {
+                if (x * x + y * y > lowWaterCellRadius * lowWaterCellRadius) continue;
+                if (stakes.HasStakeAt(centre + new Vector3(x * cell, 0f, y * cell))) return true;
+            }
+            return false;
+        }
+
+        bool LaneTrapsFlagship(SplineContainer route, float from)
+        {
+            if (waves != null && waves.FlagshipHasNoHealth) return LowWaterCellStaked();
+            var stakes = StakeField.Existing;
+            var profile = TideSystem.Instance != null ? TideSystem.Instance.Profile : null;
+            if (stakes == null || route == null) return false;
+            if (profile == null || waves == null) return stakes.FirstStakeProgress(route, from) < 1f;
+            return stakes.FirstBitingStakeProgress(route, from,
+                       p => waves.PredictedFlagshipTide(p, profile), profile) < 1f;
+        }
+
+        /// <summary>Lạch giữa có ô cọc nào không (kể cả chỗ nước còn sâu, cọc không kịp trồi).</summary>
+        public bool FlagshipLaneHasStakes()
+        {
+            var stakes = StakeField.Existing;
+            var route = waves != null ? waves.RiverRoute : null;
+            return stakes != null && route != null && stakes.FirstStakeProgress(route, 0f) < 1f;
         }
 
         void SetState(MatchState next)
         {
             if (State == next) return;
             State = next;
+            // Phân thắng thua: ghim con nước TRƯỚC khi báo ra ngoài — màn tổng kết đọc nó.
+            if (IsOver)
+            {
+                TideSystem.Instance?.FreezeLevel();
+                if (waves != null) waves.Stop();   // vòng lặp đợt 8 không sinh tàu sau lưng bảng kết
+            }
             StateChanged?.Invoke(State);
 
             switch (next)
             {
+                case MatchState.Planting:
+                    Debug.Log("[MatchDirector] Nước cạn — đóng cọc.");
+                    break;
+                case MatchState.Rising:
+                    Debug.Log("[MatchDirector] Triều lên — cọc chìm.");
+                    break;
                 case MatchState.BossPhase:
-                    Debug.Log("[MatchDirector] Kỳ hạm Hoằng Tháo đã vào sông.");
+                    Debug.Log("[MatchDirector] Đợt 8 — Hoằng Tháo dẫn hạm đội vào sông.");
                     break;
                 case MatchState.GreatEbb:
-                    Debug.Log("[MatchDirector] NƯỚC RÚT LỚN — bãi cọc thức dậy.");
+                    Debug.Log("[MatchDirector] KỲ HẠM MẮC CỌC — TỔNG PHẢN CÔNG.");
                     break;
                 case MatchState.Won:
-                    Debug.Log("[MatchDirector] THẮNG — hạm đội Nam Hán tan trên bãi cọc.");
+                    Debug.Log("[MatchDirector] THẮNG — Hoằng Tháo tử trận, hạm đội Nam Hán tan trên sông Bạch Đằng.");
                     break;
                 case MatchState.Lost:
                     Debug.Log("[MatchDirector] THUA.");

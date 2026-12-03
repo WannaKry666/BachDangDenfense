@@ -57,6 +57,7 @@ namespace BachDang.Gameplay
         // Đốt thật (tuỳ chọn) — xem Burns().
         const float IgniteInterval = 0.25f;
         float igniteDps, igniteDuration, igniteTimer;
+        float strikeDamage;
         Object igniteSource;
 
         static readonly Color GlowColor = new(1f, 0.62f, 0.32f, 0.85f);
@@ -410,6 +411,7 @@ namespace BachDang.Gameplay
                 // Bùng một đợt ngay lúc tên rơi xuống, không chờ hạt nhỏ giọt ra.
                 EmitOnWater(flames, Mathf.Min(40, 8 + (int)(radius * radius * 0.4f)), radius);
                 EmitOnWater(sparks, 40, radius);
+                StrikeShips();
             }
 
             float t = age - delay;
@@ -453,6 +455,38 @@ namespace BachDang.Gameplay
             igniteDuration = duration;
             igniteSource = source;
             return this;
+        }
+
+        /// <summary>
+        /// Gây <paramref name="damage"/> sát thương lửa một lần lên mọi thuyền
+        /// địch trong vùng đúng lúc lửa bùng — tức lúc loạt tên rơi xuống.
+        /// Dùng cùng nguồn với <see cref="Burns"/>, nên gọi Burns trước.
+        /// </summary>
+        public WaterFireVfx Strikes(float damage)
+        {
+            strikeDamage = damage;
+            return this;
+        }
+
+        void StrikeShips()
+        {
+            if (strikeDamage <= 0f) return;
+
+            float radiusSqr = radius * radius;
+            var centre = transform.position;
+            var ships = EnemyRegistry.Active;
+
+            for (int i = ships.Count - 1; i >= 0; i--)
+            {
+                var ship = ships[i];
+                if (ship == null || !ship.IsAlive || ship.Health == null) continue;
+
+                Vector3 flat = ship.transform.position - centre;
+                flat.y = 0f;
+                if (flat.sqrMagnitude > radiusSqr) continue;
+
+                ship.Health.TakeDamage(new DamagePacket(strikeDamage, DamageType.Fire, igniteSource));
+            }
         }
 
         /// <summary>

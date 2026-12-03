@@ -48,6 +48,13 @@ Shader "BachDang/Water"
         _ShoreWaves ("Song bot xo vao bo", Range(0, 1)) = 0.6
         _ShoreWidth ("Be rong vung song bo", Float) = 1.4
         _WakeStrength ("Vet song sau thuyen", Range(0, 1)) = 0.55
+
+        [Header(Dong chay)]
+        [NoScaleOffset] _FlowMap ("Ban do dong chay (EnvFlowMapBaker)", 2D) = "gray" {}
+        _FlowRect ("Vung flow map (xmin zmin 1/rong 1/dai)", Vector) = (0, 0, 0, 0)
+        _FlowSpeed ("Nhip dong chay", Float) = 0.3
+        _FlowStretch ("Quang troi moi nhip (don vi)", Float) = 1.6
+        _FlowStreaks ("Vet bot troi theo dong", Range(0, 1)) = 0.16
     }
 
     SubShader
@@ -105,7 +112,16 @@ Shader "BachDang/Water"
                 float  _ShoreWaves;
                 float  _ShoreWidth;
                 float  _WakeStrength;
+                float4 _FlowRect;
+                float  _FlowSpeed;
+                float  _FlowStretch;
+                float  _FlowStreaks;
             CBUFFER_END
+
+            TEXTURE2D(_FlowMap); SAMPLER(sampler_FlowMap);
+            // Chiều và độ mạnh dòng chảy theo con nước (TideShaderBridge): dương = xuôi ra
+            // biển, âm = triều lên đẩy nước ngược vào sông.
+            float _TideFlow;
 
             // Vệt sóng sau thuyền: WaterWakes đẩy tối đa 16 thuyền.
             // xy = vị trí XZ, zw = vận tốc XZ (đơn vị/giây).
@@ -185,6 +201,15 @@ Shader "BachDang/Water"
                 return float2(hx - h0, hz - h0) / e;
             }
 
+            // Bọt lốm đốm trôi theo dòng. Nhiễu đẳng hướng: kéo giãn theo hướng dòng thì chỗ
+            // dòng đổi hướng (vũng, mũi cồn) vân cuộn thành vòng tròn đồng tâm. Cảm giác "chảy"
+            // đến từ việc bị cuốn đi (off0/off1), không từ hình vệt.
+            float Streak (float2 q)
+            {
+                float n = WNoise(q * 0.42) * (0.55 + 0.45 * WNoise(q * 1.35 + 5.1));
+                return smoothstep(0.56, 0.78, n);
+            }
+
             // Vệt sóng chữ V sau mỗi thuyền đang chạy + bọt trắng quanh thân.
             float Wakes (float2 p)
             {
@@ -228,9 +253,23 @@ Shader "BachDang/Water"
 
             half4 frag (Varyings IN) : SV_Target
             {
-                float2 wave = IN.positionWS.xz * _WaveScale;
-                float2 slope = WaveSlope(wave, _Time.y * _WaveSpeed)
-                             + DetailSlope(IN.positionWS.xz, _Time.y) * _DetailStrength;
+                // Dòng chảy: gợn chi tiết bị cuốn theo flow map, hai lớp lệch nửa nhịp
+                // đan chéo nhau để không thấy chỗ lớp bị kéo về đầu.
+                float2 xz = IN.positionWS.xz;
+                float2 flowUV = (xz - _FlowRect.xy) * _FlowRect.zw;
+                float inRect = all(flowUV > 0) && all(flowUV < 1) ? 1 : 0;
+                float4 fm = SAMPLE_TEXTURE2D(_FlowMap, sampler_FlowMap, flowUV);
+                float2 flow = (fm.rg * 2 - 1) * fm.b * inRect * _TideFlow;
+                float flowLen = length(flow);
+                float cycle = _Time.y * _FlowSpeed;
+                float ph0 = frac(cycle), ph1 = frac(cycle + 0.5);
+                float w0 = 1 - abs(1 - 2 * ph0);
+                float2 off0 = flow * ph0 * _FlowStretch;
+                float2 off1 = flow * ph1 * _FlowStretch + saturate(flowLen * 4) * float2(3.7, 1.9);
+                float2 detail = DetailSlope(xz - off0, _Time.y) * w0 + DetailSlope(xz - off1, _Time.y) * (1 - w0);
+
+                float2 wave = xz * _WaveScale;
+                float2 slope = WaveSlope(wave, _Time.y * _WaveSpeed) + detail * _DetailStrength;
 
                 float3 normalWS = normalize(IN.normalWS
                                   + float3(slope.x, 0, slope.y) * _WaveStrength);
@@ -280,6 +319,12 @@ Shader "BachDang/Water"
                 float breakUp = smoothstep(0.35, 0.65, WNoise(IN.positionWS.xz * 1.7 + _Time.y * 0.2));
                 foam = max(foam, crest * shoreZone * breakUp * _ShoreWaves);
 
+                if (flowLen > 0.02)
+                {
+                    // Vệt bọt trôi theo dòng, chỉ chỗ nước đủ sâu (sát bờ đã có bọt bờ).
+                    float streak = Streak(xz - off0) * w0 + Streak(xz - off1) * (1 - w0);
+                    foam = max(foam, streak * _FlowStreaks * saturate(flowLen * 1.5) * saturate(thickness - 0.4));
+                }
                 foam = max(foam, Wakes(IN.positionWS.xz) * _WakeStrength);
                 color = lerp(color, _FoamColor.rgb, foam);
 

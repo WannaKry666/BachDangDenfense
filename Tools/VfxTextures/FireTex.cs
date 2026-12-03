@@ -194,4 +194,73 @@ public static class FireTex2
         }
         Save(px, size, size, path);
     }
+
+    /// Vệt tên lửa nằm ngang: đầu ở u=1 sáng trắng vàng, đuôi lửa cam mờ dần về u=0.
+    /// Dùng cho hạt Stretched Billboard (Unity kéo hạt theo trục ngang của texture).
+    public static void Streak(string path, int w, int h)
+    {
+        var px = new byte[w * h * 4];
+        for (int y = 0; y < h; y++)
+        for (int x = 0; x < w; x++)
+        {
+            double u = (x + 0.5) / w, v = (y + 0.5) / h;
+            double n = Fbm(u * 6, v * 3, 509);
+            // Đuôi loe dần ra sau, rung theo nhiễu.
+            double half = 0.1 + 0.32 * Math.Pow(1 - u, 0.7) * (0.75 + 0.5 * n);
+            double d = Math.Abs(v - 0.5) / half;
+            double across = Math.Exp(-d * d * 2.2);
+            double along = SmoothStep(0.0, 0.75, u) * (1 - SmoothStep(0.93, 1.0, u));
+            double head = Math.Exp(-Math.Pow((u - 0.9) / 0.06, 2)) * Math.Exp(-Math.Pow((v - 0.5) / 0.14, 2));
+            double a = Sat(across * along * (0.55 + 0.6 * n) + head);
+            double r, g, b;
+            Ramp(Sat(0.35 + 0.5 * u * across + head), out r, out g, out b);
+            Put(px, w, x, y, r, g, b, a);
+        }
+        Save(px, w, h, path);
+    }
+
+    /// Vòng sóng trống: mép ngoài sáng gọn, trong loang mờ dần, lấm tấm bụi.
+    /// Màu trắng ngà để material tô vàng tuỳ ý.
+    public static void Shockwave(string path, int size)
+    {
+        var px = new byte[size * size * 4];
+        for (int y = 0; y < size; y++)
+        for (int x = 0; x < size; x++)
+        {
+            double u = (x + 0.5) / size, v = (y + 0.5) / size;
+            double dx = u - 0.5, dy = v - 0.5;
+            double rr = Math.Sqrt(dx * dx + dy * dy) / 0.5;
+            double ang = Math.Atan2(dy, dx);
+            double n = Fbm(Math.Cos(ang) * 3 + 5, Math.Sin(ang) * 3 + 5, 613);
+            double edge = 0.9 + (n - 0.5) * 0.04;
+            double rim = Math.Exp(-Math.Pow((rr - edge) / 0.035, 2));
+            double inner = Math.Pow(Sat(rr / edge), 3) * (rr < edge ? 0.45 : 0) * (0.6 + 0.8 * Fbm(u * 12, v * 12, 701));
+            double a = Sat(rim + inner) * (1 - SmoothStep(0.97, 1.0, rr));
+            double shade = 0.9 + 0.1 * rim;
+            Put(px, size, x, y, shade, shade * 0.97, shade * 0.88, a);
+        }
+        Save(px, size, size, path);
+    }
+
+    /// Quầng hào quang: lõi tròn mềm cộng 12 tia toả, trắng ngà để tô màu sau.
+    public static void Aura(string path, int size)
+    {
+        var px = new byte[size * size * 4];
+        for (int y = 0; y < size; y++)
+        for (int x = 0; x < size; x++)
+        {
+            double u = (x + 0.5) / size, v = (y + 0.5) / size;
+            double dx = u - 0.5, dy = v - 0.5;
+            double rr = Math.Sqrt(dx * dx + dy * dy) / 0.5;
+            double ang = Math.Atan2(dy, dx);
+            double core = Math.Exp(-rr * rr * 9);
+            double halo = Math.Pow(Sat(1 - rr), 2.2) * 0.45;
+            double rays = Math.Pow(Math.Abs(Math.Cos(ang * 6)), 24) * Math.Pow(Sat(1 - rr), 1.4) * 0.7;
+            double rays2 = Math.Pow(Math.Abs(Math.Cos(ang * 6 + Math.PI / 2)), 40) * Math.Pow(Sat(1 - rr * 1.5), 1.6) * 0.4;
+            double a = Sat(core + halo + rays + rays2);
+            double shade = 0.85 + 0.15 * core;
+            Put(px, size, x, y, shade, shade * 0.96, shade * 0.85, a);
+        }
+        Save(px, size, size, path);
+    }
 }

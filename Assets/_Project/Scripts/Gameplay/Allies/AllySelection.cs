@@ -163,17 +163,8 @@ namespace BachDang.Gameplay
 
             Selected = squad;
 
-            if (Selected != null)
-            {
-                Selected.SetSquadSelected(true);
-
-                // Chỉ một thứ được chọn một lúc — xem CommanderSelection.Select.
-                if (commander == null) commander = Object.FindFirstObjectByType<CommanderSelection>();
-                if (commander != null) commander.Deselect();
-            }
+            if (Selected != null) Selected.SetSquadSelected(true);
         }
-
-        CommanderSelection commander;
 
         public void Deselect() => Select(null);
     }

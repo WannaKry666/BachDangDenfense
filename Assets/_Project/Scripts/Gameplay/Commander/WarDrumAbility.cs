@@ -1,18 +1,21 @@
+using BachDang.Core;
 using UnityEngine;
 
 namespace BachDang.Gameplay
 {
     /// <summary>
-    /// Trống thúc quân. Trống đồng nổi lên, tướng sĩ quanh chủ tướng dốc sức.
+    /// Trống thúc quân. Trống trận nổi lên, cả phòng tuyến dốc sức.
     ///
-    /// Bản đầu dồn nhịp bắn cho MỌI tháp trên bản đồ — nút duy nhất không cần
-    /// ông đi đâu cả, lại nhân chồng lên hào quang. Nay:
-    ///  · chỉ tác dụng trong <see cref="AbilityData.radiusInCells"/> quanh thuyền
-    ///    soái (nhắm kiểu Global: bấm là xong, tâm là chỗ ông đứng);
-    ///  · tháp lấy buff cao hơn giữa trống và hào quang, không nhân (Tower.EffectiveFireRate);
-    ///  · thuyền ta trong vùng — kể cả thuyền soái — hồi đầy máu và không bị
-    ///    đánh chìm trong lúc trống còn vang. Đây là phần CÂU GIỜ: thuyền đang áp
-    ///    mạn giữ khúc sông lâu hơn hẳn, đúng lúc khúc ấy sắp vỡ.
+    /// Quân lệnh toàn cục (2026-10-23): bấm là ra, không cần chỉ chỗ.
+    ///  · MỌI tháp trên bản đồ được dồn nhịp bắn trong <see cref="duration"/> giây;
+    ///    tháp lấy buff cao hơn giữa trống và hào quang, không nhân (Tower.EffectiveFireRate);
+    ///  · mọi thuyền ta hồi đầy máu và không bị đánh chìm trong lúc trống còn
+    ///    vang. Đây là phần CÂU GIỜ: thuyền đang áp mạn giữ khúc sông lâu hơn hẳn.
+    /// Bản vùng 7 ô trước đó bắt người chơi chọn khúc tháp nào được buff — nay
+    /// Hỏa công lo chuyện chọn chỗ, trống lo cả trận.
+    ///
+    /// Hình: sóng trống lan khắp bản đồ (<see cref="WarDrumVfx"/>) và hào quang
+    /// trên từng tháp (<see cref="DrumRallyAura"/>).
     /// </summary>
     [CreateAssetMenu(menuName = "Bach Dang/Ability/Trong Thuc Quan", fileName = "Ability_TrongThucQuan")]
     public sealed class WarDrumAbility : AbilityData
@@ -21,31 +24,36 @@ namespace BachDang.Gameplay
         [Range(0f, 2f)] public float fireRateBonus = 0.4f;
         [Min(0.5f)] public float duration = 8f;
 
+        public override void AppendStats(System.Collections.Generic.List<string> lines)
+        {
+            lines.Add(L.T("Toàn bản đồ — bấm là ra, không cần chọn chỗ"));
+            lines.Add(L.F("Mọi tháp: nhịp bắn +{0}% trong {1} giây", (fireRateBonus * 100f).ToString("0"), duration.ToString("0.#")));
+            lines.Add(L.F("Mọi thuyền ta: hồi đầy máu, không bị đánh chìm trong {0} giây", duration.ToString("0.#")));
+            base.AppendStats(lines);
+        }
+
         public override void Execute(in AbilityContext context)
         {
-            float radiusSqr = RadiusWorld * RadiusWorld;
+            if (WarDrumVfx.MapCircle(out var centre, out float reach))
+                WarDrumVfx.Pulse(centre, reach);
+            GameAudio.Play(Sfx.WaveStart);   // tiếng trống trận
+            if (WarDrumProp.Current != null) WarDrumProp.Current.Beat(duration);
 
             var towers = TowerRegistry.Active;
             for (int i = 0; i < towers.Count; i++)
             {
                 var tower = towers[i];
-                if (tower == null || Flat(tower.transform.position - context.Point).sqrMagnitude > radiusSqr) continue;
+                if (tower == null) continue;
                 tower.ApplyRally(fireRateBonus, duration);
+                DrumRallyAura.Attach(tower, duration);
             }
 
             var allies = AllyRegistry.Active;
             for (int i = 0; i < allies.Count; i++)
             {
                 var ally = allies[i];
-                if (ally == null || Flat(ally.transform.position - context.Point).sqrMagnitude > radiusSqr) continue;
-                ally.Rally(duration);
+                if (ally != null) ally.Rally(duration);
             }
-
-            var flagship = CommanderCombat.Active;
-            if (flagship != null && Flat(flagship.transform.position - context.Point).sqrMagnitude <= radiusSqr)
-                flagship.Rally(duration);
         }
-
-        static Vector3 Flat(Vector3 v) { v.y = 0f; return v; }
     }
 }

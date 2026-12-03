@@ -13,27 +13,72 @@ MonoBehaviour:
   m_Name: Wave08
   m_EditorClassIdentifier: BachDang.Gameplay::BachDang.Gameplay.WaveData
   label: "\u0110\u1EE3t 8 \u2014 K\u1EF2 H\u1EA0M HO\u1EB0NG TH\xC1O"
-  teaches: Song sot 90 giay. Chi vay thoi.
+  teaches: Tong tien cong o dinh trieu, Hoang Thao di sau cung. Lich tha don de luc
+    nuoc rut ca ham doi dang nam giua song - bai coc moi giu noi.
+  act: 3
   buildTime: 10
-  phaseSeconds: 80
-  supplyGrant: 220
+  phaseSeconds: 60
+  supplyGrant: 180
   waitForTide: 0
   requiredPhase: 0
   maxTideWait: 45
   groups:
+  - enemy: {fileID: 11400000, guid: 464962327d54c774896caaa44fbd9674, type: 2}
+    count: 14
+    spacing: 2.5
+    startDelay: 5
+    routeIndex: -1
+    mouth: 0
+  - enemy: {fileID: 11400000, guid: c57180b45bf5f794d8708c5249e05629, type: 2}
+    count: 16
+    spacing: 1.6
+    startDelay: 22
+    routeIndex: -1
+    mouth: 0
+  - enemy: {fileID: 11400000, guid: 041be67fae8e63743b29ff7443bf8092, type: 2}
+    count: 22
+    spacing: 1
+    startDelay: 34
+    routeIndex: -1
+    mouth: 0
+  - enemy: {fileID: 11400000, guid: 041be67fae8e63743b29ff7443bf8092, type: 2}
+    count: 6
+    spacing: 0.6
+    startDelay: 42
+    routeIndex: 1
+    mouth: 0
+  - enemy: {fileID: 11400000, guid: a8991773c5529ad4b87f2938a4812e0c, type: 2}
+    count: 24
+    spacing: 0.8
+    startDelay: 44
+    routeIndex: -1
+    mouth: 0
+  - enemy: {fileID: 11400000, guid: 464962327d54c774896caaa44fbd9674, type: 2}
+    count: 4
+    spacing: 2.5
+    startDelay: 38
+    routeIndex: 1
+    mouth: 0
+  - enemy: {fileID: 11400000, guid: 041be67fae8e63743b29ff7443bf8092, type: 2}
+    count: 8
+    spacing: 0.6
+    startDelay: 44
+    routeIndex: 1
+    mouth: 0
   - enemy: {fileID: 11400000, guid: 8d1188a4e42bb9a40ba009cdf8495386, type: 2}
     count: 1
     spacing: 1
-    startDelay: 0
+    startDelay: 46
     routeIndex: 1
-  - enemy: {fileID: 11400000, guid: 464962327d54c774896caaa44fbd9674, type: 2}
-    count: 8
-    spacing: 4.1
-    startDelay: 6
-    routeIndex: -1
-  - enemy: {fileID: 11400000, guid: c57180b45bf5f794d8708c5249e05629, type: 2}
-    count: 12
-    spacing: 2.1
-    startDelay: 18
-    routeIndex: -1
+    mouth: 0
+  healthScale: 1.95
+  damageScale: 1.45
+  tideAtEnd: 0.05
+  tideFollowsFlagship: 1
+  tideToPlantingLevel: 1
   isBossWave: 1
+  loopUntilFlagshipDown: 1
+  loopHealthStep: 0.1
+  surge: 1
+  surgeDamageTaken: 0.45
+  surgeSpeed: 1.25

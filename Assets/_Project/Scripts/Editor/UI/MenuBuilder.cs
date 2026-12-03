@@ -50,6 +50,7 @@ namespace BachDang.EditorTools.UI
             var menu = canvas != null ? canvas.GetComponent<MainMenu>() : null;
             if (menu == null) return "không thấy Menu / MainMenu";
             var root = (RectTransform)canvas.transform;
+            UIBuild.Expand(canvas.GetComponent<CanvasScaler>());
 
             // ---- nền
             var backdrop = Child(root, "Nen");
@@ -83,7 +84,7 @@ namespace BachDang.EditorTools.UI
             {
                 Place(name.rectTransform, new Vector2(0f, 0.5f), new Vector2(0f, 0.5f), new Vector2(40f, 28f), new Vector2(1100f, 120f));
                 Style(name, font, 100, FontStyles.Bold, TextAlignmentOptions.Left, Gold);
-                name.text = "CỌC BẠCH ĐẰNG";
+                name.text = "TRẬN BẠCH ĐẰNG";
                 name.characterSpacing = 4f;
             }
             var year = Reparent(root, title, "Nam");
@@ -346,7 +347,7 @@ namespace BachDang.EditorTools.UI
             if (text == null) text = rect.gameObject.AddComponent<TextMeshProUGUI>();
             Style(text, font, size, style, align, color);
             text.textWrappingMode = TextWrappingModes.NoWrap;
-            text.overflowMode = TextOverflowModes.Overflow;
+            UIBuild.Shrink(text, size);
             text.raycastTarget = false;
             return text;
         }

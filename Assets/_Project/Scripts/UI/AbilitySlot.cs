@@ -126,7 +126,8 @@ namespace BachDang.UI
                 if (cooling && secs != shownCooldown)
                 {
                     shownCooldown = secs;
-                    timerText.text = secs + "s";
+                    // Quân lệnh dùng một lần (Tổng phản công, hồi chiêu ~999 s): ghi "đã dùng" thay vì đếm giây.
+                    timerText.text = data.cooldown >= 600f ? L.T("đã dùng") : secs + "s";
                 }
             }
 

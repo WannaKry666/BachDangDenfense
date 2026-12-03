@@ -94,6 +94,19 @@ namespace BachDang.Gameplay
         }
 
         // ------------------------------------------------------------ hiệu ứng
+
+        // VfxMaterials.Particle tạo Material mới mỗi lần gọi, không ai huỷ: mỗi lần lên bậc
+        // (và mỗi tháp bậc cao) rò một vật liệu. Dùng chung một cái cho mỗi loại hiệu ứng —
+        // chỉ gán sharedMaterial, không ai sửa màu sau đó. Kiểm null mỗi lần: UnloadUnusedAssets
+        // có thể huỷ vật liệu tạo lúc chạy mà biến tĩnh vẫn trỏ tới.
+        static Material sparkMaterial, ringMaterial, fireMaterial, auraMaterial;
+
+        static Material Cached(ref Material slot, Color color)
+        {
+            if (slot == null) slot = VfxMaterials.Particle(color, additive: true);
+            return slot;
+        }
+
         void Burst(int level)
         {
             var centre = transform.TransformPoint(burstCentre);
@@ -119,7 +132,7 @@ namespace BachDang.Gameplay
                          new[] { new GradientAlphaKey(1f, 0f), new GradientAlphaKey(0f, 1f) });
             col.color = grad;
             var r = sparks.GetComponent<ParticleSystemRenderer>();
-            r.sharedMaterial = VfxMaterials.Particle(new Color(1f, 0.8f, 0.4f), additive: true);
+            r.sharedMaterial = Cached(ref sparkMaterial, new Color(1f, 0.8f, 0.4f));
             r.renderMode = ParticleSystemRenderMode.Stretch; r.velocityScale = 0.06f; r.lengthScale = 1.5f;
             sparks.Play();
 
@@ -142,7 +155,7 @@ namespace BachDang.Gameplay
                        new[] { new GradientAlphaKey(0.9f, 0f), new GradientAlphaKey(0f, 1f) });
             rc.color = rg;
             var rr = ring.GetComponent<ParticleSystemRenderer>();
-            rr.sharedMaterial = VfxMaterials.Particle(new Color(1f, 0.8f, 0.45f), additive: true);
+            rr.sharedMaterial = Cached(ref ringMaterial, new Color(1f, 0.8f, 0.45f));
             rr.renderMode = ParticleSystemRenderMode.HorizontalBillboard;
             ring.Play();
 
@@ -175,7 +188,7 @@ namespace BachDang.Gameplay
                       new[] { new GradientAlphaKey(0.9f, 0f), new GradientAlphaKey(0f, 1f) });
             col.color = g;
             var r = ps.GetComponent<ParticleSystemRenderer>();
-            r.sharedMaterial = VfxMaterials.Particle(new Color(1f, 0.6f, 0.2f), additive: true);
+            r.sharedMaterial = Cached(ref fireMaterial, new Color(1f, 0.6f, 0.2f));
             ps.Play();
 
             var light = at.gameObject.AddComponent<Light>();
@@ -209,7 +222,7 @@ namespace BachDang.Gameplay
                       new[] { new GradientAlphaKey(0f, 0f), new GradientAlphaKey(1f, 0.2f), new GradientAlphaKey(0f, 1f) });
             col.color = g;
             var rend = ps.GetComponent<ParticleSystemRenderer>();
-            rend.sharedMaterial = VfxMaterials.Particle(new Color(1f, 0.75f, 0.35f), additive: true);
+            rend.sharedMaterial = Cached(ref auraMaterial, new Color(1f, 0.75f, 0.35f));
             ps.Play();
         }
 

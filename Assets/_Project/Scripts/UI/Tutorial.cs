@@ -8,25 +8,16 @@ using UnityEngine.UI;
 namespace BachDang.UI
 {
     /// <summary>
-    /// Ba bước hướng dẫn ở đợt đầu.
+    /// Ba bước hướng dẫn, đi theo đúng kế Bạch Đằng (docs/PLAN-Gameplay-BamSu-TD.md, mục 9):
     ///
-    /// Nghiệm thu tuần 6: người chưa nghe ai giải thích phải tự hiểu cơ chế
-    /// thuỷ triều trong hai phút. Ba bước này là con đường ngắn nhất tới đó,
-    /// và thứ tự đã chọn có chủ ý:
-    ///
-    ///  1. Dựng căn cứ trên bệ — dạy thao tác cơ bản, thứ người chơi tower
-    ///     defense nào cũng đã biết. Bước dễ để họ bắt được nhịp.
-    ///  2. Dựng căn cứ thứ hai — dạy rằng một căn cứ không bao giờ đủ, và
-    ///     rằng chỗ đặt là một lựa chọn chứ không phải chỗ nào cũng như nhau.
-    ///  3. Nhìn thấy bãi cọc dưới nước — dạy điều quan trọng nhất: cái bẫy đã
-    ///     nằm sẵn đó, nhưng nó ngủ. Việc của người chơi là SỐNG tới lúc nó thức.
-    ///
-    /// Bước 2 cũ là "cắm cọc xuống sông" và bước 3 cũ là "chờ nước rút trong
-    /// chu kỳ". Cả hai đã chết theo thiết kế mới: người chơi không còn mua cọc,
-    /// và triều không còn rút giữa trận — nó chỉ rút đúng một lần, ở cuối.
+    ///  (0. Bãi cọc cắm sẵn, phim đóng cọc và triều lên — bảng ẩn, chỉ chờ, 2026-10-27.)
+    ///  1. Hồi I: dựng một căn cứ — thao tác tower defense cơ bản.
+    ///  2. Hồi II: cài một phục binh cạnh lau sậy.
+    ///  3. Hồi III (Nước Rút Lớn): quân ta TỰ tổng phản công; thuyền ta áp mạn bắt
+    ///     Hoằng Tháo. Bước này chỉ hiện khi nước rút; trước đó bảng ẩn đi.
+    ///  (Khiêu chiến nay là đoạn phim LureCinematic trước đợt 1.)
     ///
     /// Mỗi bước tự kết thúc khi người chơi LÀM ĐƯỢC, không phải khi hết giờ.
-    /// Hết giờ thì người chậm tay bị bỏ lại, mà họ mới là người cần hướng dẫn.
     /// </summary>
     public sealed class Tutorial : MonoBehaviour
     {
@@ -40,22 +31,21 @@ namespace BachDang.UI
         [Tooltip("Nhịp dò tiến độ. Không cần mỗi khung hình.")]
         [SerializeField] float pollSeconds = 0.25f;
 
+        const int StepCount = 4;
+
         int step;
         float praiseTimer;
         float pollTimer;
         bool finished;
 
-        // Mốc lúc vào trận. Bản đồ có thể đã có sẵn căn cứ đặt trước, nên nếu
-        // chỉ hỏi "có căn cứ nào không" thì cả ba bước thoả ngay ở giây 0 và
-        // người chơi không kịp đọc chữ nào.
+        // Mốc lúc vào trận: bản đồ có thể có sẵn căn cứ đặt trước.
         int baseTowers;
 
         void Start()
         {
             if (panel == null || stepText == null) { enabled = false; return; }
 
-            // Đã học xong ở ván trước thì thôi — người chơi quay lại để đánh,
-            // không phải để đọc lại ba bước. Xoá kỷ lục trong Cài đặt sẽ bật lại.
+            // Đã học xong ở ván trước thì thôi. Xoá kỷ lục trong Cài đặt sẽ bật lại.
             if (Core.ScoreStore.TutorialDone)
             {
                 finished = true;
@@ -65,8 +55,12 @@ namespace BachDang.UI
             }
 
             baseTowers = TowerRegistry.Active.Count;
+            UIBuild.Shrink(stepText, stepText.fontSize);
+            if (hintText != null) UIBuild.Para(UIBuild.Shrink(hintText, hintText.fontSize));
             ShowStep();
         }
+
+        void OnDestroy() => ClearBeckon();
 
         void Update()
         {
@@ -78,7 +72,7 @@ namespace BachDang.UI
                 if (praiseTimer > 0f) return;
 
                 step++;
-                if (step > 2) { Finish(); return; }
+                if (step >= StepCount) { Finish(); return; }
                 ShowStep();
                 return;
             }
@@ -87,43 +81,56 @@ namespace BachDang.UI
             if (pollTimer > 0f) return;
             pollTimer = pollSeconds;
 
+            // Bước chờ: phim đóng cọc + triều lên, không có gì để người chơi làm — bảng ẩn, xong thì sang bước kế.
+            if (step == 0)
+            {
+                if (!IsStepDone()) return;
+                step = 1;
+                ShowStep();
+                return;
+            }
+
+            // Bước cuối chỉ hiện lúc nước rút — trước đó bảng ẩn, không che mặt trận.
+            if (step == 3)
+            {
+                bool ebb = TideSystem.Instance != null && TideSystem.Instance.StakesActive && !TideSystem.Instance.IsHoldingLow;
+                if (panel.gameObject.activeSelf != ebb) panel.gameObject.SetActive(ebb);
+                if (!ebb) return;
+            }
+
             if (IsStepDone()) Praise();
         }
 
         bool IsStepDone() => step switch
         {
-            0 => TowerRegistry.Active.Count > baseTowers,
-            1 => TowerRegistry.Active.Count > baseTowers + 1,
-            // Bước 3 chờ lần DIỄN TẬP của đợt 1 chạy xong. Bài học ở đây không
-            // phải là làm gì, mà là NHÌN THẤY: cái bẫy nằm sẵn dưới chân hạm
-            // đội, và nước rút một lần là đủ để nó xé thuyền. Trước đây bước này
-            // tự xong ngay giây đầu, vì bãi cọc tồn tại từ đầu trận.
-            //
-            // Tắt diễn tập, hoặc đợt 1 đã qua mà vẫn chưa rút thì cũng cho qua,
-            // để hướng dẫn không kẹt mãi.
-            2 => RehearsalSeen(),
+            // Phim đóng cọc xong và triều đã lên. Không có pha đóng cọc thì cho qua.
+            0 => MatchDirector.Instance == null
+                 || (MatchDirector.Instance.State != MatchState.Planting
+                     && MatchDirector.Instance.State != MatchState.Preparing
+                     && MatchDirector.Instance.State != MatchState.Rising),
+            1 => TowerRegistry.Active.Count > baseTowers,
+            // Cài một phục binh. Sang hồi III thì cho qua.
+            2 => AnyAmbush() || CurrentAct() >= 3,
+            3 => Counterattack.Instance.Launched
+                 || (MatchDirector.Instance != null && MatchDirector.Instance.State == MatchState.Won),
             _ => false
         };
 
-        static bool Rehearsing() =>
-            MatchDirector.Instance != null && MatchDirector.Instance.RehearsalEnabled;
-
-        static bool RehearsalSeen()
+        static bool AnyAmbush()
         {
-            // Không diễn tập thì bài học là NHÌN THẤY bãi cọc đang ngủ — có ngay.
-            var match = MatchDirector.Instance;
-            if (match != null && !match.RehearsalEnabled)
-                return StakeField.Existing != null && StakeField.Existing.Count > 0;
-
-            var tide = TideSystem.Instance;
-            if (tide != null && tide.RehearsalDone && !tide.IsRehearsal) return true;
-
-            var director = MatchDirector.Instance;
-            var waves = director != null ? director.Waves : null;
-            return waves != null && waves.CurrentWaveIndex >= 1;
+            var towers = TowerRegistry.Active;
+            for (int i = 0; i < towers.Count; i++)
+                if (towers[i] != null && towers[i].IsAmbush) return true;
+            return false;
         }
 
-        [Tooltip("Số bệ trống nhấp nháy mời bấm ở hai bước dựng căn cứ.")]
+        static int CurrentAct()
+        {
+            var director = MatchDirector.Instance;
+            return director != null && director.Waves != null ? director.Waves.CurrentAct : 1;
+        }
+
+        [Tooltip("Số bệ trống nhấp nháy mời bấm ở bước dựng căn cứ.")]
         [Min(0)][SerializeField] int beckonPads = 3;
 
         readonly List<BuildPad> beckoned = new();
@@ -131,9 +138,8 @@ namespace BachDang.UI
         /// <summary>
         /// Chỉ thẳng vào chỗ cần bấm: vài bệ trống gần giữa khung hình nhấp
         /// nháy, và nếu không bệ nào lọt khung thì lia camera tới bệ gần nhất.
-        /// Lời "bấm vào một bệ xây" không đủ khi người chơi chưa biết bệ trông ra sao.
         /// </summary>
-        void BeckonPads()
+        void BeckonPads(bool ambushOnly = false)
         {
             ClearBeckon();
             if (beckonPads <= 0) return;
@@ -141,7 +147,6 @@ namespace BachDang.UI
             var cam = Camera.main;
             if (cam == null) return;
 
-            // Điểm mặt đất giữa khung hình — lấy mặt phẳng ngang qua bệ đầu tiên.
             var pads = BuildPad.Active;
             if (pads.Count == 0) return;
             var ground = new Plane(Vector3.up, pads[0].transform.position);
@@ -150,7 +155,7 @@ namespace BachDang.UI
 
             var free = new List<BuildPad>();
             for (int i = 0; i < pads.Count; i++)
-                if (pads[i] != null && pads[i].IsFree) free.Add(pads[i]);
+                if (pads[i] != null && pads[i].IsFree && (!ambushOnly || pads[i].IsAmbush)) free.Add(pads[i]);
             free.Sort((a, b) => (a.transform.position - center).sqrMagnitude
                                 .CompareTo((b.transform.position - center).sqrMagnitude));
 
@@ -176,36 +181,30 @@ namespace BachDang.UI
             beckoned.Clear();
         }
 
-        void OnDestroy() => ClearBeckon();
-
         void ShowStep()
         {
-            panel.gameObject.SetActive(true);
+            panel.gameObject.SetActive(step != 0 && (step != 3 || (TideSystem.Instance != null && TideSystem.Instance.StakesActive && !TideSystem.Instance.IsHoldingLow)));
 
-            if (step <= 1) BeckonPads();
+            if (step == 1) BeckonPads();
+            else if (step == 2) BeckonPads(ambushOnly: true);
             else ClearBeckon();
 
             switch (step)
             {
-                case 0:
-                    stepText.text = L.T("Bước 1 — Dựng một căn cứ");
-                    SetHint(L.T("Chọn một loại căn cứ ở THANH XÂY góc dưới bên phải. "
-                              + "Những ô đặt được sẽ sáng lên trên bờ và trên cồn; bấm một ô để dựng."));
-                    break;
                 case 1:
-                    stepText.text = L.T("Bước 2 — Dựng thêm một căn cứ nữa");
-                    SetHint(L.T("Một căn cứ không giữ nổi cả dòng sông. Ô nào khoá được "
-                              + "nhiều luồng nhất thì đáng tiền nhất. Dựng xong là hạm đội "
-                              + "kéo tới — hoặc bấm RA QUÂN khi đã sẵn sàng."));
+                    stepText.text = L.T("Bước 1 — Dựng một căn cứ");
+                    SetHint(L.T("Triều lên đã che kín cọc. Chọn một loại căn cứ ở THANH XÂY góc dưới bên phải, "
+                              + "bấm một ô sáng trên bờ để dựng. Hạm đội Nam Hán sắp vào cửa sông."));
                     break;
                 case 2:
-                    stepText.text = L.T("Bước 3 — Nhìn xuống lòng sông");
-                    SetHint(Rehearsing()
-                        ? L.T("Bãi cọc đã cắm sẵn dưới đáy, và nó đang ngủ. "
-                            + "Đợi thuyền giặc đầu tiên vào bãi — nước sắp rút thử một lần.")
-                        : L.T("Bãi cọc đã cắm sẵn dưới đáy, và nó đang ngủ. "
-                            + "Việc của bạn không phải là giết sạch — mà là SỐNG tới lúc "
-                            + "nước rút, khi bãi cọc thức dậy."));
+                    stepText.text = L.T("Bước 2 — Cài phục binh");
+                    SetHint(L.T("Dựng tháp ở ô xanh lam cạnh lau sậy (đang nhấp nháy): phục binh bắn ngay như tháp thường, "
+                              + "và tới lúc triều rút sẽ phục kích — bắn mạnh gấp bội."));
+                    break;
+                case 3:
+                    stepText.text = L.T("Bước 3 — Triều rút, quân ta phản công");
+                    SetHint(L.T("Nước rút, cọc trồi lên, giặc mắc cạn. Hết giờ đếm ngược thì thủy quân sau tuyến cờ "
+                              + "ùa ra đánh chìm kỳ hạm — giữ cho phòng tuyến đứng vững tới lúc đó."));
                     break;
             }
         }
@@ -216,13 +215,10 @@ namespace BachDang.UI
 
             switch (step)
             {
-                case 0: SetHint(L.T("Xong. Căn cứ sẽ tự bắn mọi thứ đi ngang qua.")); break;
-                case 1: SetHint(L.T("Xong. Giữ cho chúng đừng vượt qua phòng tuyến.")); break;
-                case 2: SetHint(Rehearsing()
-                            ? L.T("Nước rút — cọc trồi lên xé thuyền! Tới NƯỚC RÚT LỚN, cả bãi cọc "
-                                + "sẽ như vậy. Việc của bạn là SỐNG tới lúc đó.")
-                            : L.T("Đó chính là kế của Ngô Quyền: nhử chúng vào, "
-                                + "cầm chân chúng, rồi để nước rút kết liễu.")); break;
+                case 1: SetHint(L.T("Xong. Căn cứ sẽ tự bắn mọi thứ đi ngang qua.")); break;
+                case 2: SetHint(L.T("Phục binh đã cài. Đó chính là kế của Ngô Quyền: nhử chúng vào sâu, "
+                                  + "cầm chân chúng, rồi để nước rút kết liễu.")); break;
+                case 3: SetHint(L.T("Quân ta liều chết xông lên — đừng để Hoằng Tháo tới đài chỉ huy!")); break;
             }
         }
 
@@ -236,8 +232,15 @@ namespace BachDang.UI
 
         void SetHint(string text)
         {
-            if (hintText != null) hintText.text = text;
+            if (hintText == null) return;
+            hintText.text = text;
+            // Gợi ý dài (bước đầu, nhất là bản tiếng Anh) cần 4 dòng: ô gợi ý và cả bảng
+            // cao ra theo chữ. Phần trên (viền + dòng bước) lấy theo chỗ đặt ô gợi ý, 16 = lề dưới trong viền.
+            float top = -hintText.rectTransform.anchoredPosition.y;
+            float height = UIBuild.FitHeight(hintText, hintText.rectTransform, 4f, HintHeight, 170f);
+            panel.SetSizeWithCurrentAnchors(RectTransform.Axis.Vertical, top + height + 16f);
         }
 
+        const float HintHeight = 84f;
     }
 }

@@ -33,7 +33,7 @@ namespace BachDang.UI
         RectTransform bannerRoot;
         PauseMenu pauseMenu;
 
-        static bool SomeoneElsePaused => Time.timeScale == 0f && !GameSpeed.Paused;
+        static bool SomeoneElsePaused => GameSpeed.Held || BachDang.Gameplay.MatchDirector.CinematicBusy;
 
         void Start()
         {
@@ -115,10 +115,13 @@ namespace BachDang.UI
         void Update()
         {
             var keys = Keyboard.current;
+            // Đang chiếu phim thì Space không tạm dừng: người chơi hay bấm Space để "bỏ qua",
+            // game dừng sau lưng phim (HUD ẩn, không thấy nút dừng) và phim đứng hình mãi.
             if (keys != null && keys.spaceKey.wasPressedThisFrame && !SomeoneElsePaused)
                 GameSpeed.TogglePause();
 
-            if (keys != null && keys.hKey.wasPressedThisFrame) ControlsPanel.Toggle(transform);
+            if (keys != null && keys.hKey.wasPressedThisFrame && !BachDang.Gameplay.MatchDirector.CinematicBusy)
+                ControlsPanel.Toggle(transform);
 
             if (hintRoot != null)
             {

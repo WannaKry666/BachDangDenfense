@@ -39,5 +39,14 @@ namespace BachDang.Gameplay
         }
 
         public abstract void Execute(in AbilityContext context);
+
+        /// <summary>
+        /// Các dòng chỉ số (đã dịch) cho bảng mô tả khi rê chuột lên ô quân lệnh. Lấy thẳng
+        /// từ số liệu asset, nên cân lại số thì bảng tự đúng. Lớp con thêm dòng của nó rồi gọi base.
+        /// </summary>
+        public virtual void AppendStats(System.Collections.Generic.List<string> lines)
+        {
+            lines.Add(L.F("Hồi chiêu: {0} giây", cooldown.ToString("0")));
+        }
     }
 }

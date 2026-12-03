@@ -83,7 +83,7 @@ namespace BachDang.Gameplay
             if (target == null || data == null) return;
 
             meleeCooldown = meleeInterval;
-            target.Health.TakeDamage(new DamagePacket(data.meleeDps * meleeInterval, DamageType.Melee, this));
+            target.Health.TakeDamage(new DamagePacket(data.meleeDps * meleeInterval * DamageMultiplier, DamageType.Melee, this));
             ImpactVfx.Play(ImpactKind.ArrowHit,
                 Vector3.Lerp(transform.position, target.transform.position, 0.6f) + Vector3.up * 0.6f);
         }
@@ -120,6 +120,7 @@ namespace BachDang.Gameplay
         /// </summary>
         public int FindBerth(IShipBlocker unit, Vector3 from)
         {
+            if (Unblockable) return -1;
             var b = Berths;
             for (int i = 0; i < b.Length; i++) if (!ShipBlocker.Gone(b[i]) && b[i] == unit) return i;
 
@@ -169,6 +170,8 @@ namespace BachDang.Gameplay
         {
             var b = Berths;
             if (ShipBlocker.Gone(unit) || slot < 0 || slot >= b.Length) return false;
+            if (IsLured) return false;   // đang hăng đuổi thuyền nhẹ — không ai giữ chân được
+            if (Unblockable) return false;
             if (!ShipBlocker.Gone(b[slot]) && b[slot] != unit) return false;
 
             bool wasEngaged = IsEngaged;
@@ -177,6 +180,15 @@ namespace BachDang.Gameplay
             engageOrder.Add(unit);
             if (!wasEngaged) meleeCooldown = meleeInterval * 0.5f;   // vừa bị chặn: khựng nửa nhịp rồi mới chém
             return true;
+        }
+
+        /// <summary><paramref name="unit"/> đang giữ một chỗ áp mạn trên thuyền này.</summary>
+        public bool IsBerthedBy(IShipBlocker unit)
+        {
+            if (berths == null || ShipBlocker.Gone(unit)) return false;
+            for (int i = 0; i < berths.Length; i++)
+                if (berths[i] == unit) return true;
+            return false;
         }
 
         public void Disengage(IShipBlocker unit)
@@ -219,18 +231,9 @@ namespace BachDang.Gameplay
                 target = ally;
             }
 
-            // Thuyền soái cũng là thuyền ta trên sông — địch bắn được ông.
-            var flagship = CommanderCombat.Active;
-            if (flagship != null && flagship.IsAlive)
-            {
-                Vector3 d = flagship.transform.position - transform.position;
-                d.y = 0f;
-                if (d.sqrMagnitude < bestSqr) target = flagship;
-            }
-
             if (target == null) return;
 
-            target.Health.TakeDamage(new DamagePacket(data.volleyDamage, DamageType.Arrow, this));
+            target.Health.TakeDamage(new DamagePacket(data.volleyDamage * DamageMultiplier, DamageType.Arrow, this));
             ImpactVfx.Play(ImpactKind.ArrowHit, target.transform.position + Vector3.up * 0.5f);
             volleyCooldown = 1f / Mathf.Max(0.05f, data.volleyRate);
         }
@@ -353,7 +356,8 @@ namespace BachDang.Gameplay
 
         void Approach()
         {
-            approachTime += Time.deltaTime;
+            // Đang hăng máu đuổi thuyền nhẹ (Lure): ngoài biển cũng căng buồm nhanh hơn.
+            approachTime += Time.deltaTime * (IsLured ? lureSpeedMul : 1f);
             if (approachTime >= approachDuration)
             {
                 EnterRiver();
@@ -399,8 +403,23 @@ namespace BachDang.Gameplay
             if (duration > groundedTimer) groundedTimer = duration;
         }
 
+        float haltTimer;
+
+        /// <summary>Đang dừng hẳn (Halt).</summary>
+        public bool IsHalted => haltTimer > 0f;
+
         /// <summary>
-        /// Một script khác đang lái thuyền này (kỳ hạm lúc tháo chạy). Thuyền
+        /// Dừng HẲN trong <paramref name="seconds"/> giây — cả lúc còn trên đường biển, nơi
+        /// Ground không có tác dụng (đường biển chạy theo đồng hồ). Phim khiêu chiến dùng để
+        /// tiền quân giặc khựng lại giao chiến với thuyền nhẹ thay vì lướt qua.
+        /// </summary>
+        public void Halt(float seconds)
+        {
+            if (seconds > haltTimer) haltTimer = seconds;
+        }
+
+        /// <summary>
+        /// Một script khác đang giữ thuyền này (kỳ hạm lúc mắc cọc). Thuyền
         /// vẫn BẬT — vẫn ở trong EnemyRegistry — để cọc, tháp và thuyền ta còn
         /// thấy nó.
         ///
@@ -414,9 +433,12 @@ namespace BachDang.Gameplay
         /// <summary>
         /// Vận tốc dọc luồng (đơn vị/giây, âm là đi ngược về biển) khi
         /// DrivenExternally. Kẻ lái ngoài đặt giá trị này để PredictPosition
-        /// ngắm đón đầu đúng hướng — kỳ hạm tháo chạy đi lùi theo spline.
+        /// ngắm đón đầu đúng chỗ — kỳ hạm mắc cọc đứng yên (0).
         /// </summary>
         public float ExternalSpeed { get; set; }
+
+        /// <summary>Nhân sát thương thuyền này gây ra (giáp lá cà, loạt tên, bắn tháp) — đợt sau mạnh hơn (WaveData.damageScale).</summary>
+        public float DamageMultiplier { get; set; } = 1f;
 
         /// <summary>Độ dài luồng sông, đo một lần lúc Spawn.</summary>
         public float RouteLength => routeLength;
@@ -424,24 +446,187 @@ namespace BachDang.Gameplay
         /// <summary>Nửa chiều dài thân (mũi tới tâm) — bãi cọc dò theo thân kỳ hạm chứ không chỉ một điểm.</summary>
         public float HullHalfLength => hullHalf.y;
 
-        /// <summary>Đang quay đầu chạy ra biển lúc Nước Rút Lớn.</summary>
-        public bool IsFleeing { get; private set; }
-
         /// <summary>
-        /// Nước cạn — quay đầu chạy ngược luồng, qua chính bãi cọc vừa đi qua.
-        /// Thuyền còn ngoài biển (chưa vào sông) thì rút luôn khỏi trận: nó ở
-        /// trong mù, người chơi không thấy, và không còn gì để làm ở đó.
-        /// Kỳ hạm không dùng hàm này — nó có đường tháo chạy riêng (Flagship).
+        /// Nước Rút Lớn bắt đầu mà thuyền còn ngoài biển: cửa sông đã quá cạn để
+        /// vào. Rút khỏi trận — nó ở trong mù, người chơi không thấy, và không
+        /// làm mất cờ. Thuyền đã trong sông thì KHÔNG quay đầu (2026-10-22,
+        /// docs/PLAN-NuocRut-KhongThaoChay.md): chúng cứ tiến, và bãi cọc chắn đường.
         /// </summary>
-        public void BeginFlee()
+        public void HoldAtSea()
         {
-            if (!IsAlive || IsFleeing || DrivenExternally) return;
-            if (approach != null) { Retire(); return; }
-            IsFleeing = true;
-            FacingBack = true;
+            if (IsAlive && approach != null) Retire();
         }
 
-        float CurrentSpeed => data.speed * (IsGrounded ? data.groundedSpeedFactor : 1f);
+        [Header("Triều rút — không tháo chạy")]
+        [Tooltip("Nước kiệt hẳn thì cả sông chậm còn bấy nhiêu phần (thuyền nặng chạm đáy). " +
+                 "Triều rút dần nên sông chậm dần theo độ cạn (TideSystem.StakeSeverity).")]
+        [Range(0.2f, 1f)] [SerializeField] float shallowSpeedFactor = 0.7f;
+
+        [Tooltip("Tốc độ không bao giờ dưới bấy nhiêu phần tốc độ gốc. Cọc làm chậm chứ " +
+                 "KHÔNG ghim: thuyền đứng im thì không bao giờ lọt, và triều rút thành thắng chắc.")]
+        [Range(0.05f, 1f)] [SerializeField] float minSpeedFraction = 0.25f;
+
+        float CurrentSpeed
+        {
+            get
+            {
+                float lure = IsLured && PathProgress < lureTarget ? lureSpeedMul : 1f;
+                var tide = TideSystem.Instance;
+                float severity = tide != null ? tide.StakeSeverity : 0f;
+                float speed = data.speed * surgeSpeedMul * SpeedFactor(IsGrounded, data.groundedSpeedFactor, lure,
+                                                severity, shallowSpeedFactor, minSpeedFraction);
+                // Đội hình hộ giá (đợt 8): không vượt kỳ hạm quá FormationLead — cả hạm đội
+                // cùng Hoằng Tháo tới vùng hợp lưu đúng lúc nước kiệt.
+                if (IsSurging && Flagship == null && PathProgress > FlagshipAnchor() + FormationLead)
+                    speed *= FormationHoldFactor;
+                return speed;
+            }
+        }
+
+        /// <summary>Hạm đội xung phong không vượt kỳ hạm quá bấy nhiêu phần luồng (EbbForecast cũng dùng).</summary>
+        public const float FormationLead = 0.15f;
+
+        /// <summary>Vượt quá đội hình thì chỉ nhích bấy nhiêu phần tốc độ — dồn cụm chờ soái hạm.</summary>
+        const float FormationHoldFactor = 0.15f;
+
+        /// <summary>
+        /// Tiến độ của kỳ hạm làm mốc đội hình: còn ngoài biển thì 0 (hạm đội chờ ở cửa sông),
+        /// không còn kỳ hạm nào chiến đấu thì 1 (hết đội hình, cứ thế lao lên).
+        /// </summary>
+        static float FlagshipAnchor()
+        {
+            var flagships = BachDang.Gameplay.Flagship.Active;
+            for (int i = 0; i < flagships.Count; i++)
+            {
+                var f = flagships[i];
+                if (f == null || f.Ship == null || !f.Ship.IsAlive || f.IsSinking) continue;
+                // Kỳ hạm không máu đã mắc cọc: hết đội hình — cứu viện lao thẳng về tuyến cờ.
+                if (f.NoHealth && f.IsWrecked) return 1f;
+                return f.Ship.IsApproaching ? 0f : f.Ship.PathProgress;
+            }
+            return 1f;
+        }
+
+        /// <summary>
+        /// Hệ số tốc độ theo độ cạn <paramref name="severity"/> (0 = nước còn che cọc, 1 = nước
+        /// kiệt). Triều càng rút: cả sông càng chậm, cọc dưới thân càng giữ chặt — nhưng không
+        /// bao giờ dưới <paramref name="minFraction"/>: cọc làm chậm, không ghim.
+        /// </summary>
+        public static float SpeedFactor(bool grounded, float groundedFactor, float lure,
+                                        float severity, float shallowFactor, float minFraction)
+        {
+            severity = Mathf.Clamp01(severity);
+            float ground = grounded ? Mathf.Lerp(1f, groundedFactor, severity) : 1f;
+            float shallow = Mathf.Lerp(1f, shallowFactor, severity);
+            float mul = ground * shallow * lure;
+            return severity > 0f ? Mathf.Max(minFraction, mul) : mul;
+        }
+
+        // ---- Khiêu chiến — giả thua / sa bẫy (docs/PLAN-Gameplay-BamSu-TD.md, mục 4) ----
+
+        /// <summary>
+        /// Tháp và quân lệnh bỏ qua thuyền này — kỳ hạm đã mắc cọc: Hoằng Tháo
+        /// phải bị BẮT, không phải bắn chết.
+        /// </summary>
+        public bool Untargetable { get; set; }
+
+        /// <summary>
+        /// Không thuyền ta nào áp mạn giữ chân được — kỳ hạm không máu trước khi tới Ô Nước
+        /// Kiệt (Flagship.noHealth): bị giữ thì tiến độ đứng yên và triều không bao giờ cạn.
+        /// </summary>
+        public bool Unblockable { get; set; }
+
+        float lureTimer, lureSpeedMul = 1f, lureTarget = 1f;
+        float lureDamageMul = 1f;
+
+        /// <summary>Đang đuổi theo thuyền nhẹ khiêu chiến.</summary>
+        public bool IsLured => lureTimer > 0f;
+
+        /// <summary>
+        /// Mắc cọc trong Nước Rút Lớn: bãi cọc đã xé thuyền này ít nhất một lần
+        /// (StakeField.Tear). Chết sau đó bởi cọc là "chết đuối"; giết được thì
+        /// thưởng gấp đôi.
+        /// </summary>
+        public bool Trapped { get; set; }
+
+        /// <summary>
+        /// Khiêu chiến: đuổi theo thuyền nhẹ trong <paramref name="duration"/> giây.
+        /// Thuyền còn ở PHÍA SAU điểm thả (<paramref name="targetProgress"/>) tăng tốc
+        /// <paramref name="speedMul"/> lần để đuổi kịp — nên cả tốp DỒN CỤM về phía
+        /// điểm thả. Hăng đuổi thì lộ sườn: nhận <paramref name="damageTakenMul"/> lần
+        /// sát thương (kỳ hạm thì không — trước nước rút nó vẫn là bức tường).
+        /// </summary>
+        public void Lure(float duration, float speedMul, float damageTakenMul, float targetProgress)
+        {
+            if (!IsAlive || DrivenExternally) return;
+
+            // Bị cặp mạn thì vùng ra mà đuổi.
+            if (IsEngaged) ReleaseAllBerths();
+
+            lureTimer = Mathf.Max(lureTimer, duration);
+            lureSpeedMul = Mathf.Max(1f, speedMul);
+            lureTarget = Mathf.Clamp01(targetProgress);
+            lureDamageMul = Mathf.Max(0f, damageTakenMul);
+            ApplyDamageScale();
+        }
+
+        // ---- Đà xung phong (Hồi III) ----
+
+        float surgeSpeedMul = 1f;
+        float surgeDamageMul = 1f;
+
+        /// <summary>Đang hăng máu xung phong (đợt 8 trước Nước Rút Lớn).</summary>
+        public bool IsSurging => surgeSpeedMul > 1f || surgeDamageMul < 1f;
+
+        /// <summary>
+        /// Đà xung phong: nhận <paramref name="damageTakenMul"/> lần sát thương, chạy
+        /// nhanh <paramref name="speedMul"/> lần — tới khi Nước Rút Lớn (EndSurge).
+        /// Kỳ hạm tự lo giáp trận tiền nên không nhận.
+        /// </summary>
+        public void Surge(float damageTakenMul, float speedMul)
+        {
+            if (Flagship != null || health == null) return;
+            surgeSpeedMul = Mathf.Max(1f, speedMul);
+            surgeDamageMul = Mathf.Clamp01(damageTakenMul);
+            ApplyDamageScale();
+        }
+
+        /// <summary>Nước rút: hết đà, mắc cạn giữa sông.</summary>
+        public void EndSurge()
+        {
+            if (!IsSurging) return;
+            surgeSpeedMul = 1f;
+            surgeDamageMul = 1f;
+            ApplyDamageScale();
+        }
+
+        void TickLure()
+        {
+            if (lureTimer <= 0f) return;
+            lureTimer -= Time.deltaTime;
+            if (lureTimer > 0f) return;
+            lureDamageMul = 1f;
+            ApplyDamageScale();
+        }
+
+        /// <summary>
+        /// Hệ số nhận sát thương = khiêu chiến × xung phong, tính lại từ đầu mỗi lần đổi.
+        /// Bản trước mỗi hiệu ứng tự lưu / trả DamageScale: khiêu chiến hết thì xoá mất
+        /// phần xung phong, rồi EndSurge chia thêm lần nữa — thuyền nhận ×1.54 vĩnh viễn.
+        /// Kỳ hạm tự lo DamageScale (Flagship) nên không đụng.
+        /// </summary>
+        void ApplyDamageScale()
+        {
+            if (Flagship != null || health == null) return;
+            health.DamageScale = (IsLured ? lureDamageMul : 1f) * surgeDamageMul;
+        }
+
+        void ReleaseAllBerths()
+        {
+            if (berths == null) return;
+            for (int i = 0; i < berths.Length; i++) berths[i] = null;
+            engageOrder.Clear();
+        }
 
         void Update()
         {
@@ -449,13 +634,30 @@ namespace BachDang.Gameplay
 
             if (approach != null)
             {
+                if (haltTimer > 0f)
+                {
+                    haltTimer -= Time.deltaTime;
+                    PlaceOnApproach();
+                    return;
+                }
+                TickLure();
                 Approach();
                 return;
             }
 
             if (groundedTimer > 0f) groundedTimer -= Time.deltaTime;
+            TickLure();
 
-            // Kỳ hạm đang tháo chạy tự lái (Flagship.Retreat). Lính trên boong
+            // Dừng hẳn (phim khiêu chiến): giáp trận với thuyền nhẹ, vẫn bắn như thường.
+            if (haltTimer > 0f && !DrivenExternally)
+            {
+                haltTimer -= Time.deltaTime;
+                PlaceOnRoute();
+                Volley();
+                return;
+            }
+
+            // Kỳ hạm mắc cọc tự giữ chỗ (Flagship.Wallow). Lính trên boong
             // vẫn đánh trả kẻ đang áp mạn, nhưng không đi theo luồng ở đây.
             if (DrivenExternally)
             {
@@ -472,16 +674,6 @@ namespace BachDang.Gameplay
                 return;
             }
 
-            // Tháo chạy: lùi về cửa sông, không bắn nữa. Mắc cọc thì chậm lại
-            // như lúc tiến — đó là lúc bãi cọc xé được nhiều nhất.
-            if (IsFleeing)
-            {
-                distanceTravelled -= CurrentSpeed * Time.deltaTime;
-                if (distanceTravelled <= 0f) { Retire(); return; }
-                PlaceOnRoute();
-                return;
-            }
-
             Volley();
 
             distanceTravelled += CurrentSpeed * Time.deltaTime;
@@ -495,10 +687,7 @@ namespace BachDang.Gameplay
             PlaceOnRoute();
         }
 
-        /// <summary>
-        /// Đặt lại vị trí theo tiến độ hiện tại. Công khai vì kỳ hạm tự điều khiển
-        /// chuyển động của mình trong giai đoạn tháo chạy.
-        /// </summary>
+        /// <summary>Đặt lại vị trí theo tiến độ hiện tại.</summary>
         public void PlaceOnRoute()
         {
             if (route == null) return;
@@ -513,29 +702,8 @@ namespace BachDang.Gameplay
 
             transform.position = position;
             if (forward.sqrMagnitude < 0.0001f) return;
-
-            if (FacingBack)
-            {
-                // Đi ngược luồng thì mũi hướng ngược tiếp tuyến. Xoay dần chứ
-                // không lật tức thì, để người chơi thấy thuyền quay đầu.
-                Quaternion look = Quaternion.LookRotation(-forward, Vector3.up);
-                transform.rotation = Quaternion.RotateTowards(
-                    transform.rotation, look, turnAroundSpeed * Time.deltaTime);
-            }
-            else
-            {
-                transform.rotation = Quaternion.LookRotation(forward, Vector3.up);
-            }
+            transform.rotation = Quaternion.LookRotation(forward, Vector3.up);
         }
-
-        /// <summary>
-        /// Thuyền đang đi ngược luồng (kỳ hạm tháo chạy): PlaceOnRoute quay mũi
-        /// về phía cửa sông thay vì phía thượng lưu.
-        /// </summary>
-        public bool FacingBack { get; set; }
-
-        [Tooltip("Tốc độ quay đầu (độ/giây) khi chuyển sang đi ngược luồng.")]
-        [SerializeField] float turnAroundSpeed = 90f;
 
         /// <summary>
         /// Thuyền sẽ ở đâu sau bấy nhiêu giây nữa, nếu nó cứ đi như hiện tại.
@@ -550,7 +718,6 @@ namespace BachDang.Gameplay
 
             float speed = DrivenExternally ? ExternalSpeed
                 : data == null ? 0f
-                : IsFleeing ? -CurrentSpeed
                 : CurrentSpeed;
 
             float t = Mathf.Clamp01((distanceTravelled + speed * secondsAhead) / routeLength);
@@ -562,7 +729,7 @@ namespace BachDang.Gameplay
             return position;
         }
 
-        /// <summary>Đặt lại tiến độ — dùng khi kỳ hạm quay đầu tháo chạy.</summary>
+        /// <summary>Đặt thẳng tiến độ trên luồng — kỳ hạm thả hộ tống ngay cạnh mình.</summary>
         public void SetProgress(float normalized)
         {
             EnterRiver();   // đặt thẳng lên luồng sông (hộ tống kỳ hạm) thì bỏ đoạn biển
@@ -592,8 +759,16 @@ namespace BachDang.Gameplay
             if (GetComponent<SinkingWreck>() == null) gameObject.AddComponent<SinkingWreck>();
         }
 
+        /// <summary>Một thuyền vừa lọt tuyến cờ (khác Retire — rời trận không mất cờ). Bot chơi thử đếm ở đây.</summary>
+        public static event System.Action<EnemyShip> AnyLeaked;
+
+        [RuntimeInitializeOnLoadMethod(RuntimeInitializeLoadType.SubsystemRegistration)]
+        static void ResetLeakEvent() => AnyLeaked = null;
+
         void Leak()
         {
+            AnyLeaked?.Invoke(this);
+            if (Flagship != null) Flagship.NotifyBreached();
             EconomySystem.Instance?.RegisterLeak(this);
             Destroy(gameObject);
         }

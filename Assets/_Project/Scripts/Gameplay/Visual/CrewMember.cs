@@ -10,8 +10,7 @@ namespace BachDang.Gameplay
     /// biết phát bắn bằng cách đọc chính cú giật của Turret (góc ngửa vượt ngưỡng).
     ///
     /// Trên thuyền: bình thường đứng lắc lư, ngoái nhìn. Khi thuyền áp mạn giáp
-    /// lá cà (AlliedUnit.State == Engaged, EnemyShip.IsEngaged, hay thuyền soái
-    /// đang giữ một chiếc — CommanderCombat.Prey) thì quay về
+    /// lá cà (AlliedUnit.State == Engaged, hay EnemyShip.IsEngaged) thì quay về
     /// phía thuyền kia và đâm giáo theo nhịp: lùi lấy đà — lao tới — thu về.
     /// Nhịp chậm, có trọng lượng (grounded/weighty); mỗi người lệch pha để cả
     /// boong không đâm đồng loạt như múa. Người đầu tiên toé tia lửa lúc chạm.
@@ -44,7 +43,6 @@ namespace BachDang.Gameplay
 
         AlliedUnit ally;
         EnemyShip enemy;
-        CommanderCombat flagship;
         int index;
         float lastSpark = -1f;
 
@@ -56,7 +54,6 @@ namespace BachDang.Gameplay
             idlePhase = (transform.position.x * 1.7f + transform.position.z * 2.3f) % 6.2831f;
             ally = GetComponentInParent<AlliedUnit>();
             enemy = GetComponentInParent<EnemyShip>();
-            flagship = GetComponentInParent<CommanderCombat>();
             index = transform.GetSiblingIndex();
         }
 
@@ -79,7 +76,6 @@ namespace BachDang.Gameplay
         {
             if (ally != null && ally.State == AlliedUnit.Mode.Engaged && ally.Prey != null) return ally.Prey.transform.position;
             if (enemy != null && enemy.IsEngaged && enemy.EngagedBy != null) return enemy.EngagedBy.transform.position;
-            if (flagship != null && flagship.Prey != null) return flagship.Prey.transform.position;
             return null;
         }
 

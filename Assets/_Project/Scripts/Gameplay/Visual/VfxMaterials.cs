@@ -42,7 +42,10 @@ namespace BachDang.Gameplay
                 : (int)UnityEngine.Rendering.BlendMode.OneMinusSrcAlpha);
             material.SetInt("_ZWrite", 0);
             material.EnableKeyword("_SURFACE_TYPE_TRANSPARENT");
-            material.renderQueue = 3000;
+            // Sau mặt nước (BachDang/Water, hàng 3000). Cùng hàng thì Unity xếp theo
+            // khoảng cách tâm vật, mà mặt nước phủ cả bản đồ nên hay được vẽ SAU —
+            // đè mất lửa giữa lòng sông, chỉ còn khói đen trồi lên (2026-10-23).
+            material.renderQueue = 3010;
             return material;
         }
 

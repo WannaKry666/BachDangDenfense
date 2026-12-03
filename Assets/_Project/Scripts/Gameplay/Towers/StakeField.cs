@@ -5,10 +5,13 @@ using UnityEngine;
 namespace BachDang.Gameplay
 {
     /// <summary>
-    /// Bãi cọc Bạch Đằng — nay là ĐỊA HÌNH, không còn là tháp mua được.
+    /// Bãi cọc Bạch Đằng — do NGƯỜI CHƠI cắm trong pha chuẩn bị (2026-10-21,
+    /// docs/PLAN-Gameplay-BamSu-TD.md).
     ///
-    /// Cọc đã cắm sẵn kín lòng sông từ trước khi trận bắt đầu. Người chơi không
-    /// mua, không đặt, không bán. Việc của họ là cầm cự cho tới lúc nước rút.
+    /// Sử chép Ngô Quyền sai đẽo gỗ bịt sắt, nhân lúc nước cạn cắm ở cửa sông.
+    /// Trận mở đầu lúc nước cạn: người chơi quét chuột cắm cọc với ngân sách Gỗ
+    /// có hạn (PlantBrush/UprootBrush), rồi bấm "Xong — triều lên". Từ đó cọc
+    /// cố định tới hết trận. autoLayout = true quay về bãi Perlin cắm sẵn cũ.
     ///
     /// Bốn quyết định kỹ thuật, và lý do của chúng:
     ///
@@ -78,14 +81,13 @@ namespace BachDang.Gameplay
         [Tooltip("Thuyền còn mắc cạn bấy nhiêu giây sau mỗi lần chạm cọc.")]
         [Min(0.05f)] public float groundingHold = 0.25f;
 
-        [Header("Nước Rút Lớn")]
-        [Tooltip("Lúc nước rút lớn, cọc xé liên tục thay vì đâm một nhát. " +
-                 "Sát thương mỗi giây = sát thương nhát đâm × hệ số này. " +
-                 "Kỳ hạm: 120 × 0.45 × 3 (dễ tổn thương lúc tháo chạy) ≈ 160/giây; " +
-                 "~30 giây cạn hẳn → khoảng 4800 nếu bị ghim suốt, đủ đánh chìm 4000 máu. " +
-                 "Không ghim thì nó lết qua bãi (mắc cọc chậm lại) và ăn khoảng 2800–3200 — " +
-                 "tháp và thuyền ta phải bù phần còn lại.")]
-        [Range(0.05f, 1f)] public float greatEbbDpsFactor = 0.45f;
+        [Header("Triều rút")]
+        [Tooltip("Cọc đã trồi xé liên tục thuyền đi qua. Sát thương mỗi giây = baseDamage × hệ số " +
+                 "này × độ cạn (TideSystem.StakeSeverity: 0 khi dải đầu vừa lộ, 1 lúc nước kiệt). " +
+                 "Triều rút dần từ đợt 6 nên cọc mạnh dần qua đợt 6 → 7 → 8 (2026-10-23).\n" +
+                 "Kỳ hạm mắc cọc ăn gấp ba (Flagship.stakeVulnerability).")]
+        [UnityEngine.Serialization.FormerlySerializedAs("greatEbbDpsFactor")]
+        [Range(0.05f, 1f)] public float dpsFactor = 0.45f;
 
         [Header("Phần nhìn")]
         [Tooltip("Mesh một cây cọc. Cả bãi gộp lại thành vài mesh tĩnh.")]
@@ -147,14 +149,54 @@ namespace BachDang.Gameplay
                  "cây thẳng, không cây nào dựng đứng hoàn hảo.")]
         [Range(0f, 35f)] public float tiltJitter = 20f;
 
+        [Header("Cắm cọc trước trận")]
+        [Tooltip("Bật: bãi cọc Perlin cắm sẵn như bản cũ (thử nghiệm, hoặc khi tắt pha cắm cọc).\n" +
+                 "Tắt: lòng sông trống, người chơi tự cắm trong pha chuẩn bị.")]
+        public bool autoLayout = false;
+
+        [Tooltip("Ngân sách Gỗ, tính bằng số ô cọc. 0 = tự tính bằng budgetFraction × số ô " +
+                 "mà bãi Perlin (coverage) sẽ cắm.")]
+        [Min(0)] public int budget = 0;
+
+        [Tooltip("Khi budget = 0: ngân sách = tỷ lệ này × số ô của bãi Perlin cũ.")]
+        [Range(0.1f, 1.5f)] public float budgetFraction = 0.75f;
+
+        [Tooltip("Không cắm được trong bấy nhiêu ô quanh đầu và cuối mỗi lạch — cửa sông nơi " +
+                 "địch vào và phòng tuyến nơi địch tới. Để không chặn kín được hai đầu.")]
+        [Min(0f)] public float forbiddenRadiusCells = 4f;
+
+        [Tooltip("Cọ cắm: bán kính tính bằng ô. 1 = cọ 3×3.")]
+        [Range(0, 3)] public int brushRadius = 1;
+
         Cell[] cells;
         Band[] bands;
         readonly List<GameObject> bandObjects = new List<GameObject>();
+        readonly List<Mesh> ownedMeshes = new List<Mesh>();
+        bool[] forbidden;
+        int computedBudget;
+        bool dirty;
+        float rebuildAt;
+        const float RebuildDelay = 0.1f;
+
+        /// <summary>Người chơi đang được cắm/nhổ cọc (MatchDirector mở trong pha cắm cọc).</summary>
+        public bool PlantingOpen { get; set; }
+
+        /// <summary>Ngân sách Gỗ, tính bằng ô cọc.</summary>
+        public int Budget => budget > 0 ? budget : computedBudget;
+
+        /// <summary>Gỗ còn lại.</summary>
+        public int Remaining => Mathf.Max(0, Budget - Count);
+
+        /// <summary>Bãi cọc vừa đổi (cắm, nhổ, dựng lại).</summary>
+        public event System.Action Changed;
         int width, height;
         TideSystem boundTide;
         int drawnStakes;
 
         public int Count { get; private set; }
+
+        /// <summary>Lưới bãi cọc đã dựng (BuildFromGrid ở Start) — cắm được từ đây.</summary>
+        public bool Built => cells != null;
 
         /// <summary>Số cây cọc đã gộp vào mesh. Dùng để chẩn đoán.</summary>
         public int DrawnStakes => drawnStakes;
@@ -192,6 +234,7 @@ namespace BachDang.Gameplay
 
         void OnDestroy()
         {
+            EndShowcase();
             Unbind();
             if (instance == this) instance = null;
         }
@@ -204,11 +247,11 @@ namespace BachDang.Gameplay
         }
 
         /// <summary>
-        /// Dựng bãi cọc từ lưới: mọi ô River đều có cọc.
+        /// Dựng lưới bãi cọc. Mặc định lòng sông TRỐNG — người chơi tự cắm
+        /// (PlantBrush). autoLayout thì cắm sẵn theo Perlin như bản cũ.
         ///
-        /// Đây là chỗ thay thế cho việc người chơi tự cắm từng cây. Vì bãi cọc
-        /// sinh ra từ chính dữ liệu lưới, nó không bao giờ lệch khỏi hình dạng
-        /// lòng sông — kể cả sau này bản đồ được sơn lại.
+        /// Ngân sách tính theo số ô bãi Perlin sẽ cắm, nên sơn lại bản đồ thì
+        /// ngân sách tự co giãn theo lòng sông.
         /// </summary>
         public void BuildFromGrid()
         {
@@ -223,19 +266,283 @@ namespace BachDang.Gameplay
             height = grid.Height;
             cells = new Cell[width * height];
 
-            int count = 0;
+            int perlin = 0, count = 0;
             for (int y = 0; y < height; y++)
             for (int x = 0; x < width; x++)
             {
                 if (grid.GetTile(new Vector2Int(x, y)) != TileType.River) continue;
                 if (!HasStake(x, y)) continue;
 
+                perlin++;
+                if (!autoLayout) continue;
                 cells[y * width + x] = new Cell { Present = true };
                 count++;
             }
 
+            computedBudget = Mathf.Max(1, Mathf.RoundToInt(perlin * budgetFraction));
             Count = count;
+            BuildForbidden(grid);
             BuildVisuals(grid);
+            Changed?.Invoke();
+        }
+
+        // ------------------------------------------------------------ cắm cọc
+
+        /// <summary>Ô này cắm được cọc không (sông, chưa có cọc, ngoài vùng cấm, còn gỗ).</summary>
+        public bool CanPlant(Vector2Int c)
+        {
+            if (cells == null || !InBounds(c)) return false;
+            int i = c.y * width + c.x;
+            if (cells[i].Present || (forbidden != null && forbidden[i])) return false;
+            var grid = GridManager.Instance;
+            return grid != null && grid.GetTile(c) == TileType.River && Remaining > 0;
+        }
+
+        /// <summary>Ô này nằm trong vùng cấm cắm (sát cửa sông hoặc phòng tuyến).</summary>
+        public bool IsForbidden(Vector2Int c) =>
+            forbidden != null && InBounds(c) && forbidden[c.y * width + c.x];
+
+        public bool HasStakeAt(Vector2Int c) =>
+            cells != null && InBounds(c) && cells[c.y * width + c.x].Present;
+
+        /// <summary>Cắm cọc trong cọ quanh <paramref name="centre"/>. Trả về số ô vừa cắm.</summary>
+        public int PlantBrush(Vector2Int centre)
+        {
+            if (!PlantingOpen || cells == null) return 0;
+            int planted = 0;
+            for (int dy = -brushRadius; dy <= brushRadius; dy++)
+            for (int dx = -brushRadius; dx <= brushRadius; dx++)
+            {
+                var c = new Vector2Int(centre.x + dx, centre.y + dy);
+                if (!CanPlant(c)) continue;
+                cells[c.y * width + c.x].Present = true;
+                Count++;
+                planted++;
+            }
+            if (planted > 0) MarkDirty();
+            return planted;
+        }
+
+        /// <summary>Nhổ cọc trong cọ quanh <paramref name="centre"/>, hoàn gỗ. Trả về số ô vừa nhổ.</summary>
+        public int UprootBrush(Vector2Int centre)
+        {
+            if (!PlantingOpen || cells == null) return 0;
+            int removed = 0;
+            for (int dy = -brushRadius; dy <= brushRadius; dy++)
+            for (int dx = -brushRadius; dx <= brushRadius; dx++)
+            {
+                var c = new Vector2Int(centre.x + dx, centre.y + dy);
+                if (!HasStakeAt(c)) continue;
+                cells[c.y * width + c.x].Present = false;
+                Count--;
+                removed++;
+            }
+            if (removed > 0) MarkDirty();
+            return removed;
+        }
+
+        /// <summary>Nhổ hết cọc, hoàn đủ gỗ.</summary>
+        /// <param name="force">Bỏ qua cửa pha (bot "nostakes" nhổ bãi cắm sẵn).</param>
+        public void UprootAll(bool force = false)
+        {
+            if ((!PlantingOpen && !force) || cells == null) return;
+            for (int i = 0; i < cells.Length; i++) cells[i].Present = false;
+            Count = 0;
+            MarkDirty();
+        }
+
+        /// <summary>
+        /// Cắm thẳng một ô, bỏ qua ngân sách và cửa pha — cho kịch bản thử,
+        /// hướng dẫn và EditMode test.
+        /// </summary>
+        public void ForcePlant(Vector2Int c)
+        {
+            if (cells == null || !InBounds(c) || cells[c.y * width + c.x].Present) return;
+            cells[c.y * width + c.x].Present = true;
+            Count++;
+            MarkDirty();
+        }
+
+        /// <summary>
+        /// Cắm tự động theo mẫu Perlin, ưu tiên ô gần luồng kỳ hạm, tới khi hết gỗ.
+        /// Cho bot chơi thử và kịch bản kiểm tra — người chơi không có nút này.
+        /// </summary>
+        public int AutoPlant() => AutoPlant(1f);
+
+        /// <param name="fraction">Chỉ dùng bấy nhiêu phần số gỗ còn lại (bot "người mới" cắm thưa).</param>
+        /// <param name="fleetShare">
+        /// Phần số gỗ cắm quanh chỗ hạm đội đợt boss nằm lúc nước rút (EbbForecast) — phần
+        /// còn lại cắm dọc luồng kỳ hạm như bản cũ. 0 = chỉ cắm theo luồng kỳ hạm.
+        /// </param>
+        public int AutoPlant(float fraction, float fleetShare = 0f)
+        {
+            var grid = GridManager.Instance;
+            if (cells == null || grid == null) return 0;
+            int quota = Mathf.RoundToInt(Remaining * Mathf.Clamp01(fraction));
+
+            var runner = Object.FindFirstObjectByType<WaveRunner>();
+            var lane = runner != null ? runner.RiverRoute : null;
+            var lanePts = new List<Vector3>();
+            if (lane != null)
+                for (int i = 0; i <= 80; i++) lanePts.Add(lane.EvaluatePosition(i / 80f));
+
+            var fleetPts = new List<Vector3>();
+            if (fleetShare > 0f)
+                foreach (var s in EbbForecast.AtGreatEbb(runner)) fleetPts.Add(s.position);
+
+            var byLane = new List<(float d, Vector2Int c)>();
+            var byFleet = new List<(float d, Vector2Int c)>();
+            for (int y = 0; y < height; y++)
+            for (int x = 0; x < width; x++)
+            {
+                var c = new Vector2Int(x, y);
+                if (!HasStake(x, y) || !CanPlant(c)) continue;
+                Vector3 w = grid.CellToWorld(c);
+                byLane.Add((lanePts.Count > 0 ? NearestSq(lanePts, w) : 0f, c));
+                if (fleetPts.Count > 0) byFleet.Add((NearestSq(fleetPts, w), c));
+            }
+            byLane.Sort((a, b) => a.d.CompareTo(b.d));
+            byFleet.Sort((a, b) => a.d.CompareTo(b.d));
+
+            int planted = 0;
+            int fleetQuota = Mathf.RoundToInt(quota * Mathf.Clamp01(fleetShare));
+            planted += PlantInOrder(byFleet, fleetQuota);
+            planted += PlantInOrder(byLane, quota - planted);
+            if (planted > 0) MarkDirty();
+            return planted;
+        }
+
+        static float NearestSq(List<Vector3> pts, Vector3 w)
+        {
+            float d = float.PositiveInfinity;
+            foreach (var p in pts) { var v = p - w; v.y = 0f; d = Mathf.Min(d, v.sqrMagnitude); }
+            return d;
+        }
+
+        int PlantInOrder(List<(float d, Vector2Int c)> order, int quota)
+        {
+            int planted = 0;
+            foreach (var (_, c) in order)
+            {
+                if (Remaining <= 0 || planted >= quota) break;
+                if (!CanPlant(c)) continue;
+                cells[c.y * width + c.x].Present = true;
+                Count++;
+                planted++;
+            }
+            return planted;
+        }
+
+        /// <summary>Vừa cắm/nhổ, hình cọc và dải chưa dựng lại (chờ nhịp gộp RebuildDelay).</summary>
+        public bool PendingRebuild => dirty;
+
+        void MarkDirty()
+        {
+            dirty = true;
+            rebuildAt = Time.unscaledTime + RebuildDelay;
+            Changed?.Invoke();
+        }
+
+        void RebuildIfDirty()
+        {
+            if (!dirty || Time.unscaledTime < rebuildAt) return;
+            dirty = false;
+            var grid = GridManager.Instance;
+            if (grid != null) BuildVisuals(grid);
+        }
+
+        /// <summary>
+        /// Vùng cấm: quanh đầu (cửa sông) và cuối (phòng tuyến) mỗi lạch.
+        /// Lấy từ chính các lạch của WaveRunner, nên sửa lạch thì vùng cấm theo.
+        /// </summary>
+        void BuildForbidden(GridManager grid)
+        {
+            forbidden = new bool[width * height];
+            var runner = Object.FindFirstObjectByType<WaveRunner>();
+            if (runner == null || forbiddenRadiusCells <= 0f) return;
+
+            float r = forbiddenRadiusCells * grid.CellSize;
+            for (int k = 0; k < runner.RiverRouteCount; k++)
+            {
+                var route = runner.PickRiverRoute(k);
+                if (route == null) continue;
+                MarkForbidden(grid, (Vector3)route.EvaluatePosition(0f), r);
+                MarkForbidden(grid, (Vector3)route.EvaluatePosition(1f), r);
+            }
+        }
+
+        void MarkForbidden(GridManager grid, Vector3 centre, float radius)
+        {
+            var c = grid.WorldToCell(centre);
+            int span = Mathf.CeilToInt(radius / grid.CellSize) + 1;
+            for (int y = c.y - span; y <= c.y + span; y++)
+            for (int x = c.x - span; x <= c.x + span; x++)
+            {
+                var cell = new Vector2Int(x, y);
+                if (!InBounds(cell)) continue;
+                Vector3 d = grid.CellToWorld(cell) - centre;
+                d.y = 0f;
+                if (d.sqrMagnitude <= radius * radius) forbidden[y * width + x] = true;
+            }
+        }
+
+        /// <summary>
+        /// Tiến độ (0..1, 0 = cửa sông) của ô cọc ĐẦU TIÊN dọc một lạch. Thuyền
+        /// đã đi quá mốc này lúc nước rút là "sa bẫy": muốn về biển phải lết qua cọc.
+        /// Không có cọc nào trên lạch thì trả về 1 — chẳng ai sa bẫy cả.
+        /// </summary>
+        public float FirstStakeProgress(UnityEngine.Splines.SplineContainer route, int samples = 240) =>
+            FirstStakeProgress(route, 0f, samples);
+
+        /// <summary>Như trên nhưng chỉ xét từ tiến độ <paramref name="from"/> trở lên (phía trước một con thuyền).</summary>
+        public float FirstStakeProgress(UnityEngine.Splines.SplineContainer route, float from, int samples = 240)
+        {
+            if (route == null || cells == null) return 1f;
+            for (int i = Mathf.FloorToInt(Mathf.Clamp01(from) * samples); i <= samples; i++)
+            {
+                float t = i / (float)samples;
+                if (HasStakeAt((Vector3)route.EvaluatePosition(t))) return t;
+            }
+            return 1f;
+        }
+
+        /// <summary>
+        /// Như <see cref="FirstStakeProgress(UnityEngine.Splines.SplineContainer, float, int)"/>,
+        /// nhưng chỉ tính ô cọc ĐÃ KỊP TRỒI khi thuyền tới đó — cùng luật với Update:
+        /// nước dưới stakeThreshold và dưới ngưỡng dải của ô. <paramref name="levelAt"/>
+        /// cho mực nước chuẩn hoá lúc thuyền ở một tiến độ (WaveRunner.PredictedFlagshipTide).
+        ///
+        /// Có ô cọc trên lạch chưa đủ: cọc dải cao ở cửa sông mà kỳ hạm đi qua lúc nước
+        /// còn sâu thì nó không mắc, không chìm được, và tới đài chỉ huy.
+        /// </summary>
+        public float FirstBitingStakeProgress(UnityEngine.Splines.SplineContainer route, float from,
+                                              System.Func<float, float> levelAt, TideProfile profile,
+                                              int samples = 240)
+        {
+            var grid = GridManager.Instance;
+            if (route == null || cells == null || levelAt == null || profile == null || grid == null) return 1f;
+
+            // Dải của từng ô chỉ có sau BuildVisuals — vừa cắm xong thì dựng ngay, không chờ nhịp gộp.
+            if (dirty) { dirty = false; BuildVisuals(grid); }
+            if (bands == null) return 1f;
+
+            float ceiling = Mathf.Lerp(profile.waterYAtLow, profile.waterYAtHigh, profile.idleFloor) - 0.02f;
+
+            for (int i = Mathf.FloorToInt(Mathf.Clamp01(from) * samples); i <= samples; i++)
+            {
+                float t = i / (float)samples;
+                float level = levelAt(t);
+                if (level >= profile.stakeThreshold) continue;
+
+                var cell = grid.WorldToCell((Vector3)route.EvaluatePosition(t));
+                if (!InBounds(cell)) continue;
+                var c = cells[cell.y * width + cell.x];
+                if (!c.Present || c.Band >= bands.Length) continue;
+
+                float waterY = Mathf.LerpUnclamped(profile.waterYAtLow, profile.waterYAtHigh, level);
+                if (waterY < Mathf.Min(bands[c.Band].Threshold, ceiling)) return t;
+            }
+            return 1f;
         }
 
         /// <summary>
@@ -460,19 +767,8 @@ namespace BachDang.Gameplay
                     // Ngưỡng của dải lấy theo cây THẤP NHẤT trong dải.
                     if (tip < bandFloor[band]) bandFloor[band] = tip;
 
-                    int baseIndex = vertices[band].Count;
-
-                    for (int v = 0; v < sourceVertices.Length; v++)
-                    {
-                        vertices[band].Add(matrix.MultiplyPoint3x4(sourceVertices[v]));
-                        normals[band].Add(v < sourceNormals.Length
-                            ? matrix.MultiplyVector(sourceNormals[v]).normalized
-                            : Vector3.up);
-                    }
-
-                    for (int s = 0; s < sourceTriangles.Length; s++)
-                        triangles[band].Add(baseIndex + sourceTriangles[s]);
-
+                    AppendStake(matrix, sourceVertices, sourceNormals, sourceTriangles,
+                                vertices[band], normals[band], triangles[band]);
                     total++;
                 }
             }
@@ -490,6 +786,7 @@ namespace BachDang.Gameplay
                 }
 
                 var merged = new Mesh { name = "Bai Coc (dai " + b + ")" };
+                ownedMeshes.Add(merged);
 
                 // 15k đỉnh vẫn lọt chỉ số 16 bit, nhưng để 32 bit cho chắc — đổi
                 // stakesPerCell lên 3 hoặc 4 là vượt ngay.
@@ -519,12 +816,165 @@ namespace BachDang.Gameplay
             drawnStakes = total;
         }
 
+        /// <summary>Ghép một cây cọc (đã đặt tư thế) vào danh sách đỉnh của một mesh gộp.</summary>
+        static void AppendStake(Matrix4x4 matrix, Vector3[] sourceVertices, Vector3[] sourceNormals,
+                                int[] sourceTriangles, List<Vector3> vertices, List<Vector3> normals,
+                                List<int> triangles)
+        {
+            int baseIndex = vertices.Count;
+
+            for (int v = 0; v < sourceVertices.Length; v++)
+            {
+                vertices.Add(matrix.MultiplyPoint3x4(sourceVertices[v]));
+                normals.Add(v < sourceNormals.Length
+                    ? matrix.MultiplyVector(sourceNormals[v]).normalized
+                    : Vector3.up);
+            }
+
+            for (int s = 0; s < sourceTriangles.Length; s++)
+                triangles.Add(baseIndex + sourceTriangles[s]);
+        }
+
+        // ------------------------------------------------------------ phim đóng cọc
+
+        /// <summary>Một cụm cọc trồi lên trong phim đóng cọc (StakeCinematic).</summary>
+        public sealed class RiseGroup
+        {
+            public Transform Root;
+            public Vector3 Centre;
+            public readonly List<Vector3> Spots = new List<Vector3>();
+        }
+
+        readonly List<GameObject> riseObjects = new List<GameObject>();
+        readonly List<Mesh> riseMeshes = new List<Mesh>();
+
+        /// <summary>
+        /// Phim đóng cọc đang chiếu: dải cọc thật bị giấu, phim tự vẽ cọc bằng các cụm tạm
+        /// (BuildRiseGroups) để nâng từng cụm lên. Luật (dải lộ, sát thương) vẫn chạy như thường.
+        /// </summary>
+        public bool Showcase { get; private set; }
+
+        /// <summary>
+        /// Chia bãi cọc thành <paramref name="count"/> cụm theo trục cửa sông → thượng nguồn của
+        /// <paramref name="route"/> (đầu → cuối lạch), mỗi cụm một mesh gộp tạm — cùng tư thế StakePose với
+        /// bãi thật, nên lúc trả về bãi thật không cây nào xê dịch. Bật Showcase.
+        /// </summary>
+        public List<RiseGroup> BuildRiseGroups(int count, UnityEngine.Splines.SplineContainer route)
+        {
+            EndShowcase();
+            var groups = new List<RiseGroup>();
+            var grid = GridManager.Instance;
+            if (grid == null || cells == null || stakeMesh == null || Count == 0) return groups;
+
+            // Chiếu lên trục đầu → cuối lạch, KHÔNG lấy điểm gần nhất trên lạch: hai cửa sông song
+            // song nên theo tiến độ lạch thì cụm kế tiếp nhảy qua lạch bên kia, máy quay lia qua lại
+            // trên đảo giữa. Theo trục thì mỗi cụm là một khúc sông, máy đi một mạch ngược dòng.
+            Vector3 axisFrom = route != null ? (Vector3)route.EvaluatePosition(0f) : Vector3.zero;
+            Vector3 axis = route != null ? (Vector3)route.EvaluatePosition(1f) - axisFrom : Vector3.left;
+            axis.y = 0f;
+            axis = axis.sqrMagnitude > 1e-4f ? axis.normalized : Vector3.left;
+
+            var order = new List<(float t, int x, int y)>();
+            for (int y = 0; y < height; y++)
+            for (int x = 0; x < width; x++)
+            {
+                if (!cells[y * width + x].Present) continue;
+                Vector3 w = grid.CellToWorld(new Vector2Int(x, y));
+                order.Add((Vector3.Dot(w - axisFrom, axis), x, y));
+            }
+            order.Sort((a, b) => a.t.CompareTo(b.t));
+
+            var bankDistance = BuildBankDistance(grid);
+            var sourceVertices = stakeMesh.vertices;
+            var sourceNormals = stakeMesh.normals;
+            var sourceTriangles = stakeMesh.triangles;
+            count = Mathf.Clamp(count, 1, order.Count);
+
+            for (int g = 0; g < count; g++)
+            {
+                int from = order.Count * g / count, to = order.Count * (g + 1) / count;
+                var vertices = new List<Vector3>();
+                var normals = new List<Vector3>();
+                var triangles = new List<int>();
+                var group = new RiseGroup();
+                Vector3 sum = Vector3.zero;
+
+                for (int k = from; k < to; k++)
+                {
+                    var (_, x, y) = order[k];
+                    Vector3 centre = grid.CellToWorld(new Vector2Int(x, y));
+                    float topY = CellTopY(bankDistance, y * width + x);
+                    sum += centre;
+                    group.Spots.Add(centre);
+                    for (int i = 0; i < stakesPerCell; i++)
+                    {
+                        StakePose(grid, x, y, i, centre, topY, out var matrix, out _);
+                        AppendStake(matrix, sourceVertices, sourceNormals, sourceTriangles,
+                                    vertices, normals, triangles);
+                    }
+                }
+
+                var mesh = new Mesh { name = "Coc Troi (cum " + g + ")" };
+                mesh.indexFormat = UnityEngine.Rendering.IndexFormat.UInt32;
+                mesh.SetVertices(vertices);
+                mesh.SetNormals(normals);
+                mesh.SetTriangles(triangles, 0);
+                mesh.RecalculateBounds();
+                riseMeshes.Add(mesh);
+
+                var go = new GameObject("Coc Troi - cum " + g);
+                go.transform.SetParent(transform, false);
+                go.AddComponent<MeshFilter>().sharedMesh = mesh;
+                var meshRenderer = go.AddComponent<MeshRenderer>();
+                meshRenderer.sharedMaterial = stakeMaterial;
+                meshRenderer.shadowCastingMode = UnityEngine.Rendering.ShadowCastingMode.Off;
+                riseObjects.Add(go);
+
+                group.Root = go.transform;
+                // Trọng tâm khúc sông. Rơi lên đất (cụm trải cả hai lạch, trọng tâm nằm trên đảo giữa)
+                // thì lấy ô cọc gần nó nhất — máy quay nhìn xuống nước, không nhìn bãi cỏ.
+                Vector3 mean = sum / Mathf.Max(1, to - from);
+                group.Centre = mean;
+                if (grid.GetTile(grid.WorldToCell(mean)) != TileType.River)
+                {
+                    float bestSq = float.PositiveInfinity;
+                    foreach (var spot in group.Spots)
+                    {
+                        var v = spot - mean; v.y = 0f;
+                        if (v.sqrMagnitude < bestSq) { bestSq = v.sqrMagnitude; group.Centre = spot; }
+                    }
+                }
+                groups.Add(group);
+            }
+
+            Showcase = true;
+            if (bands != null)
+                for (int b = 0; b < bands.Length; b++)
+                    if (bands[b].Renderer != null) bands[b].Renderer.enabled = false;
+            return groups;
+        }
+
+        /// <summary>Hết phim đóng cọc: huỷ các cụm tạm, bãi thật hiện lại theo mực nước.</summary>
+        public void EndShowcase()
+        {
+            for (int i = 0; i < riseObjects.Count; i++)
+                if (riseObjects[i] != null) Destroy(riseObjects[i]);
+            for (int i = 0; i < riseMeshes.Count; i++)
+                if (riseMeshes[i] != null) Destroy(riseMeshes[i]);
+            riseObjects.Clear();
+            riseMeshes.Clear();
+            Showcase = false;
+        }
+
         void ClearVisuals()
         {
             for (int i = 0; i < bandObjects.Count; i++)
                 if (bandObjects[i] != null) Destroy(bandObjects[i]);
+            for (int i = 0; i < ownedMeshes.Count; i++)
+                if (ownedMeshes[i] != null) Destroy(ownedMeshes[i]);
 
             bandObjects.Clear();
+            ownedMeshes.Clear();
             bands = null;
             drawnStakes = 0;
         }
@@ -569,7 +1019,9 @@ namespace BachDang.Gameplay
                 bool show = tide.WaterY < Mathf.Min(bands[b].Threshold, ceiling);
                 bands[b].Revealed = show;
 
-                if (bands[b].Renderer.enabled != show) bands[b].Renderer.enabled = show;
+                // Phim đóng cọc tự vẽ cọc bằng các cụm tạm — dải thật nằm im cho tới hết phim.
+                bool draw = show && !Showcase;
+                if (bands[b].Renderer.enabled != draw) bands[b].Renderer.enabled = draw;
             }
         }
 
@@ -580,6 +1032,7 @@ namespace BachDang.Gameplay
             if (tide == null || grid == null || cells == null) return;
 
             Bind(tide);
+            RebuildIfDirty();
             UpdateReveal(tide);
 
             if (Count == 0 || bands == null) return;
@@ -593,19 +1046,21 @@ namespace BachDang.Gameplay
             float severity = tide.StakeSeverity;
             if (severity <= 0f) return;
 
-            bool greatEbb = tide.IsGreatEbb;
+            // Một chế độ duy nhất: cọc đã lộ thì xé liên tục, mạnh theo độ cạn. Bản trước
+            // tách "đâm một nhát" với "xé lúc Nước Rút Lớn" — người chơi không đọc ra luật.
+            // Duyệt ngược: thuyền chìm vì cọc tự rời danh sách, duyệt xuôi sẽ bỏ sót chiếc kế.
             var ships = EnemyRegistry.Active;
 
-            for (int i = 0; i < ships.Count; i++)
+            for (int i = ships.Count - 1; i >= 0; i--)
             {
+                if (i >= ships.Count) continue;
                 var ship = ships[i];
                 if (ship == null || !ship.IsAlive) continue;
 
                 int index = StakeUnder(grid, ship);
                 if (index < 0) continue;
 
-                if (greatEbb) Tear(ship, index, severity);
-                else Strike(ship, index, severity);
+                Tear(ship, index, severity);
             }
         }
 
@@ -641,27 +1096,22 @@ namespace BachDang.Gameplay
         bool InBounds(Vector2Int c) =>
             c.x >= 0 && c.x < width && c.y >= 0 && c.y < height;
 
-        /// <summary>Triều rút thường: mỗi cọc đâm mỗi thuyền đúng một nhát.</summary>
-        void Strike(EnemyShip ship, int index, float severity)
-        {
-            ship.Ground(groundingHold);
-
-            // Khoá theo cặp (ô, thuyền): ba thuyền qua cùng một cọc thì cả ba cùng ăn đòn.
-            long key = ((long)index << 32) | (uint)ship.GetInstanceID();
-            if (!struck.Add(key)) return;
-
-            ImpactVfx.Play(ImpactKind.StakeStrike, ship.transform.position + Vector3.up * 0.2f);
-            Hit(ship, baseDamage * severity);
-        }
-
         /// <summary>
-        /// Nước Rút Lớn: cọc xé liên tục. Thuyền mắc cạn nằm trên bãi và bị
-        /// khoét thủng dần, thay vì ăn đúng một nhát rồi trôi qua.
+        /// Cọc đã lộ xé liên tục thuyền đi qua. Thuyền mắc cạn nằm trên bãi và bị
+        /// khoét thủng dần; lần đầu bị xé thì "mắc cọc" (Trapped) — mất đà xung phong.
         /// </summary>
         void Tear(EnemyShip ship, int index, float severity)
         {
+            // Không ghim: Ground chỉ làm chậm (EnemyShip giữ sàn tốc độ), nên
+            // thuyền vẫn lết về phòng tuyến — bãi cọc dày thì nó nằm lâu trong đó.
             ship.Ground(groundingHold);
-            Hit(ship, baseDamage * greatEbbDpsFactor * severity * Time.deltaTime, continuous: true);
+            if (!ship.Trapped)
+            {
+                ship.Trapped = true;
+                ship.EndSurge();   // cọc phá đà xung phong
+                TrappedCount++;
+            }
+            Hit(ship, baseDamage * dpsFactor * severity * Time.deltaTime, continuous: true);
 
             // Xé liên tục thì bắn nước theo nhịp, không phải mỗi khung hình —
             // mười thuyền mắc cạn cùng lúc mà khung nào cũng phun là tụt hình.
@@ -673,11 +1123,11 @@ namespace BachDang.Gameplay
             }
         }
 
+        /// <summary>Số thuyền từng bị cọc xé — "sa bẫy" trên bảng tổng kết.</summary>
+        public int TrappedCount { get; private set; }
+
         const float tearVfxInterval = 0.35f;
         readonly System.Collections.Generic.Dictionary<int, float> tearVfxAt = new();
-
-        /// <summary>Cặp (ô, thuyền) đã đâm trong lần nước rút này. Nạp lại khi nước lên.</summary>
-        readonly System.Collections.Generic.HashSet<long> struck = new();
 
         /// <summary>
         /// Chỗ này (toạ độ thế giới) có cọc cắm dưới đáy không. Màn diễn tập
@@ -694,7 +1144,7 @@ namespace BachDang.Gameplay
 
         void Hit(EnemyShip ship, float amount, bool continuous = false)
         {
-            // Kỳ hạm lúc tháo chạy chịu sát thương gấp ba.
+            // Kỳ hạm lúc nước rút chịu sát thương gấp ba.
             var flagship = ship.Flagship;
             float vulnerability = flagship != null ? flagship.StakeVulnerability : 1f;
 
@@ -719,10 +1169,7 @@ namespace BachDang.Gameplay
 
         void OnPhaseChanged(TidePhase phase)
         {
-            // Nước lên khỏi ngưỡng thì cả bãi cọc nạp lại cho chu kỳ sau.
             if (phase == TidePhase.Low) return;
-
-            struck.Clear();
             tearVfxAt.Clear();
         }
     }

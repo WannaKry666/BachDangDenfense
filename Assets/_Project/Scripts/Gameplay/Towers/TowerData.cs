@@ -16,6 +16,16 @@ namespace BachDang.Gameplay
         [Min(0)] public int cost = 50;
         [Range(0f, 1f)] public float sellRefund = 0.7f;
 
+        [Tooltip("Dựng (và nâng cấp) trên ô phục binh lau sậy thì giá nhân hệ số này. Mặc định 1: " +
+                 "phục binh nay bắn ngay từ đầu như tháp thường, không cần giảm giá.")]
+        [Range(0.1f, 1f)] public float ambushCostScale = 1f;
+
+        /// <summary>Giá thực tế của một khoản (dựng hoặc nâng cấp), tính cả giảm giá phục binh.</summary>
+        public int Price(int baseCost, bool ambush) =>
+            // Làm tròn .5 lên (không theo kiểu "banker" của RoundToInt) cho dễ đoán: 90 × 0.65 = 59.
+            // Cộng thêm chút epsilon: 0.65f × 90 trong float là 58.4999…
+            ambush ? Mathf.Max(1, Mathf.FloorToInt(baseCost * ambushCostScale + 0.5f + 1e-3f)) : baseCost;
+
         [Header("Hoả lực")]
         [Min(0f)] public float damage = 8f;
         public DamageType damageType = DamageType.Arrow;

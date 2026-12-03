@@ -59,10 +59,13 @@ namespace BachDang.UI
             "Năm 938, Ngô Quyền đánh tan thuỷ quân Nam Hán trên sông Bạch Đằng, chấm dứt hơn một nghìn năm Bắc thuộc.",
             "Quân ta đóng cọc gỗ đầu bịt sắt xuống lòng sông. Triều lên, nước che kín cọc; triều rút, cọc trồi lên như một bức tường.",
             "Ngô Quyền cho thuyền nhẹ ra khiêu chiến lúc triều lên, giả thua để nhử hạm đội của Hoằng Tháo vào sâu bãi cọc.",
-            "Hoằng Tháo — con vua Nam Hán — tử trận trên sông Bạch Đằng. Năm sau, Ngô Quyền xưng vương, đóng đô ở Cổ Loa.",
-            "Giết sớm là sai: thuyền chìm ở thượng lưu hoặc bị cọc đâm được thưởng nhiều quân lương hơn.",
-            "Kỳ hạm chỉ ăn 15% sát thương khi tiến vào. Nó thua lúc RÚT — khi nước rút, cọc trồi lên.",
-            "Doanh trại thả thuyền nhỏ ra chặn địch — thuyền bị chặn là thuyền còn nằm trong sông lúc nước rút.",
+            "Kiều Công Tiễn giết Dương Đình Nghệ rồi cầu viện Nam Hán. Ngô Quyền kéo quân diệt Công Tiễn trước khi thuỷ quân Hoằng Tháo kịp sang.",
+            "Quân ta bắt được Hoằng Tháo — con vua Nam Hán — và giết đi. Lưu Cung ở Hải Môn nghe tin, rút quân về nước.",
+            "Bãi cọc đã cắm sẵn từ trước trận. Triều cao thì cọc chìm; từ đợt 6 triều rút dần, cọc trồi lên — nước càng cạn, cọc xé càng mạnh.",
+            "Tháp dựng cạnh lau sậy là phục binh: bắn ngay như tháp thường, tới lúc triều rút thì phục kích, bắn mạnh gấp bội.",
+            "Thuyền nhẹ khiêu chiến rồi giả thua, dụ giặc vào sâu: thuyền nào nằm quá bãi cọc lúc triều rút là sa bẫy — thưởng gấp đôi.",
+            "Kỳ hạm mắc cọc thì quân ta tự tổng phản công: thuyền ta áp mạn, giữ đủ lâu là bắt được Hoằng Tháo.",
+            "Kỳ hạm Hoằng Tháo chỉ bị trầy xước và không ai chặn nổi. Tới Ô Nước Kiệt thì nước cạn, nó mắc cọc. Mất hết cờ mới là thua.",
             "Nhấn Space để tạm dừng mà vẫn xây được. Nhấn G để gọi đợt sớm và nhận thêm quân lương."
         };
 
@@ -272,6 +275,12 @@ namespace BachDang.UI
             var op = SceneManager.LoadSceneAsync(matchScene);
             if (op == null) yield break;
             op.allowSceneActivation = false;
+
+            // Phim tranh mở đầu kể bối cảnh 930–938 (docs/KICHBAN-LongTieng.md) — cảnh trận nạp ngầm phía sau.
+            bool storyDone = false;
+            StoryPlayer.Play(StoryPlayer.Intro, () => storyDone = true);
+            while (!storyDone) yield return null;
+            started = Time.unscaledTime - minLoadingSeconds * 0.7f;   // xem phim xong rồi thì đừng bắt chờ màn tải lâu
 
             float shown = 0f;
             while (true)

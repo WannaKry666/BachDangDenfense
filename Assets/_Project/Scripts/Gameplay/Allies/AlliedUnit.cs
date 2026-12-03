@@ -186,6 +186,27 @@ namespace BachDang.Gameplay
             State = Mode.Ordered;
         }
 
+        bool hunting;
+
+        /// <summary>Đang được sai bám riết một chiếc cụ thể (Hunt) — bỏ qua dây xích và dàn quân.</summary>
+        public bool IsHunting => hunting && prey != null;
+
+        /// <summary>
+        /// Sai bám riết <paramref name="target"/> tới khi áp mạn được, bất kể xa
+        /// doanh trại bao nhiêu — đội Tổng phản công và đội cận vệ dùng để lao vào
+        /// kỳ hạm đã mắc cọc mà bắt Hoằng Tháo.
+        /// </summary>
+        public void Hunt(EnemyShip target)
+        {
+            if (target == null || !target.IsAlive) return;
+            if (prey == target && hunting) return;
+            Release();
+            prey = target;
+            hunting = true;
+            station = target.transform.position;
+            State = Mode.Chasing;
+        }
+
         public void SetSelected(bool selected)
         {
             IsSelected = selected;
@@ -248,9 +269,17 @@ namespace BachDang.Gameplay
             health.Heal(health.MaxHealth * regenFraction * Time.deltaTime);
         }
 
+        const float IdleScanInterval = 0.2f;
+        float idleScanTimer;
+
         void Idle()
         {
             MoveToward(station, 0.05f);
+
+            // FindPrey quét mọi thuyền giặc và đếm đồng đội trên từng chiếc — không cần mỗi khung hình.
+            idleScanTimer -= Time.deltaTime;
+            if (idleScanTimer > 0f) return;
+            idleScanTimer = IdleScanInterval;
 
             var found = FindPrey();
             if (found == null) return;
@@ -270,13 +299,13 @@ namespace BachDang.Gameplay
 
         void Chase()
         {
-            if (prey == null || !prey.IsAlive || OutOfLeash(prey.transform.position))
+            if (prey == null || !prey.IsAlive || (!hunting && OutOfLeash(prey.transform.position)))
             {
                 Release();
                 return;
             }
 
-            if (TrySpreadOut()) return;
+            if (!hunting && TrySpreadOut()) return;
 
             // Nhắm vào CHỖ áp mạn trống gần nhất, không vào tâm thân địch.
             int slot = prey.FindBerth(this, transform.position);
@@ -308,7 +337,11 @@ namespace BachDang.Gameplay
                 return;
             }
 
-            if (TrySpreadOut()) return;
+            if (!hunting && TrySpreadOut()) return;
+
+            // Địch vùng ra (khiêu chiến nhả hết chỗ áp mạn): mất chỗ thì thôi đánh, đuổi lại
+            // từ đầu. Bản trước cứ đứng Engaged chém từ xa mà không giữ chân được nó.
+            if (!prey.IsBerthedBy(this)) { Release(); return; }
 
             int slot = prey.FindBerth(this, transform.position);
             if (slot < 0) { Release(); return; }
@@ -349,6 +382,7 @@ namespace BachDang.Gameplay
         {
             if (prey != null) prey.Disengage(this);
             prey = null;
+            hunting = false;
             State = Mode.Idle;
             path.Clear();
         }

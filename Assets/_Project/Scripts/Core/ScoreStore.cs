@@ -18,6 +18,12 @@ namespace BachDang.Core
     /// </summary>
     public static class ScoreStore
     {
+        /// <summary>
+        /// Bot chơi thử (PlaytestBot) đang đánh: không ghi kỷ lục — trước đây mỗi lượt
+        /// chạy ma trận cân bằng lại đè lên kỷ lục thật của người chơi.
+        /// </summary>
+        public static bool Suspended { get; set; }
+
         const string BestFlagsBase = "BachDang.BestFlags";
         const string FurthestWaveBase = "BachDang.FurthestWave";
 
@@ -56,6 +62,7 @@ namespace BachDang.Core
 
         public static void RecordMatchSize(int waveCount, int startingFlags)
         {
+            if (Suspended) return;
             if (waveCount > 0) PlayerPrefs.SetInt(WaveCountKey, waveCount);
             if (startingFlags > 0) PlayerPrefs.SetInt(StartingFlagsKey, startingFlags);
         }
@@ -66,6 +73,7 @@ namespace BachDang.Core
         /// </summary>
         public static void Record(bool won, int flagsLeft, int waveReached)
         {
+            if (Suspended) return;
             if (waveReached > FurthestWave)
                 PlayerPrefs.SetInt(FurthestWaveKey, waveReached);
 
@@ -87,8 +95,33 @@ namespace BachDang.Core
             return ratio >= 0.8f ? 3 : ratio >= 0.5f ? 2 : 1;
         }
 
+        /// <summary>
+        /// Sao theo luật bám sử (docs/PLAN-Gameplay-BamSu-TD.md, mục 6):
+        /// 1 sao khi bắt được Hoằng Tháo; 2 sao khi cờ còn từ 50%; 3 sao khi cờ
+        /// còn từ 85% VÀ quá nửa số thuyền sa bẫy bị cọc đánh chìm — "quân lính
+        /// chết đuối quá nửa", đúng sử chép.
+        /// </summary>
+        public static int StarsFor(bool won, int flagsLeft, int startingFlags, bool drownedHalf)
+        {
+            if (!won || flagsLeft <= 0) return 0;
+            float ratio = flagsLeft / (float)Mathf.Max(1, startingFlags);
+            return ratio >= 0.85f && drownedHalf ? 3 : ratio >= 0.5f ? 2 : 1;
+        }
+
+        const string BestStarsBase = "BachDang.BestStars";
+        static string BestStarsKey => Keyed(BestStarsBase, DifficultySettings.Current);
+
+        /// <summary>Ghi số sao nếu tốt hơn kỷ lục.</summary>
+        public static void RecordStars(int stars)
+        {
+            if (Suspended || stars <= PlayerPrefs.GetInt(BestStarsKey, 0)) return;
+            PlayerPrefs.SetInt(BestStarsKey, stars);
+            PlayerPrefs.Save();
+        }
+
         /// <summary>Số sao tốt nhất từng đạt.</summary>
-        public static int BestStars => StarsFor(HasWon, BestFlags, StartingFlags);
+        public static int BestStars => Mathf.Max(PlayerPrefs.GetInt(BestStarsKey, 0),
+                                                 PlayerPrefs.HasKey(BestStarsKey) ? 0 : StarsFor(HasWon, BestFlags, StartingFlags));
 
         /// <summary>Đã đi hết hướng dẫn một lần — ván sau không bắt đọc lại.</summary>
         public static bool TutorialDone => PlayerPrefs.GetInt(TutorialDoneKey, 0) == 1;
@@ -109,6 +142,7 @@ namespace BachDang.Core
             {
                 PlayerPrefs.DeleteKey(Keyed(BestFlagsBase, d));
                 PlayerPrefs.DeleteKey(Keyed(FurthestWaveBase, d));
+                PlayerPrefs.DeleteKey(Keyed(BestStarsBase, d));
             }
             PlayerPrefs.DeleteKey(TutorialDoneKey);
             PlayerPrefs.Save();

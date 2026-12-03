@@ -143,7 +143,7 @@ namespace BachDang.UI
             hint = UIBuild.Label(hintRect, "Chu", 20, TextAnchor.LowerRight);
             hint.color = UIBuild.Parchment;
             // Mô tả công trình dài hơn một dòng: xuống dòng, phần thừa dâng lên trên.
-            hint.textWrappingMode = TextWrappingModes.Normal;
+            UIBuild.Free(UIBuild.Para(hint));
             hint.enabled = false;
         }
 
@@ -187,7 +187,7 @@ namespace BachDang.UI
 
             // Ba dải chữ nằm gọn trong lòng khung, chừa viền trên/dưới.
             var name = UIBuild.Label(Band(rect, 0.52f, 0.88f), "Ten", 17, TextAnchor.MiddleCenter);
-            name.textWrappingMode = TextWrappingModes.Normal;
+            UIBuild.Para(name);   // "Doanh trại thuỷ quân": 2 dòng, co chữ cho vừa dải
             name.text = L.T(data.displayName);
 
             var cost = UIBuild.Label(Band(rect, 0.32f, 0.54f), "Gia", 21, TextAnchor.MiddleCenter);
@@ -250,9 +250,11 @@ namespace BachDang.UI
             return true;
         }
 
-        string HoldingHint() => dragging
+        string HoldingHint() => (dragging
             ? L.F("Thả vào một ô sáng để dựng {0}  ·  thả chỗ khác để huỷ", L.T(holding.displayName))
-            : L.F("Bấm hoặc kéo vào một ô sáng để dựng {0}  ·  chuột phải hoặc Esc để huỷ", L.T(holding.displayName));
+            : L.F("Bấm hoặc kéo vào một ô sáng để dựng {0}  ·  chuột phải hoặc Esc để huỷ", L.T(holding.displayName)))
+            + (holding.kind == TowerKind.Barracks ? "" :
+               "\n" + L.T("Ô xanh lam cạnh lau sậy = PHỤC BINH: bắn như thường, triều rút thì phục kích — bắn mạnh gấp bội"));
 
         // ------------------------------------------------------------ kéo thả
 

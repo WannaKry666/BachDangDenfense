@@ -117,6 +117,57 @@ namespace BachDang.Gameplay
         public bool IsFree => Occupant == null;
         public Vector2Int Cell => cell;
 
+        // ---- ô phục binh (docs/PLAN-Gameplay-BamSu-TD.md, mục 3) ----
+
+        public enum AmbushMode { Auto, Always, Never }
+
+        [Header("Phục binh")]
+        [Tooltip("Auto: ô nằm cạnh lau sậy (TileType.Reed trong ambushReachCells ô) là ô phục " +
+                 "binh — tháp dựng ở đây nấp tới khi triều rút. Always/Never để ép tay.")]
+        [SerializeField] AmbushMode ambush = AmbushMode.Auto;
+
+        [Tooltip("Auto: có ô lau sậy trong bấy nhiêu ô quanh tâm ô xây thì là ô phục binh.")]
+        [Min(0f)] public float ambushReachCells = 1.5f;
+
+        int ambushCached = -1;
+
+        /// <summary>
+        /// Ô phục binh — tháp (không phải doanh trại) dựng ở đây thành phục binh lau sậy:
+        /// rẻ hơn, nấp suốt hồi I–II, bật dậy bắn mạnh gấp bội khi Nước Rút Lớn tới.
+        /// </summary>
+        public bool IsAmbush
+        {
+            get
+            {
+                if (ambush == AmbushMode.Always) return true;
+                if (ambush == AmbushMode.Never) return false;
+                if (ambushCached < 0)
+                {
+                    var grid = GridManager.Instance;
+                    if (grid == null) return false;
+                    ambushCached = NearReed(grid) ? 1 : 0;
+                }
+                return ambushCached == 1;
+            }
+        }
+
+        /// <summary>Công trình loại này dựng ở đây có thành phục binh không.</summary>
+        public bool AmbushFor(TowerData data) => data != null && data.kind != TowerKind.Barracks && IsAmbush;
+
+        bool NearReed(GridManager grid)
+        {
+            var c = grid.WorldToCell(transform.position);
+            int span = Mathf.CeilToInt(ambushReachCells);
+            float reachSqr = ambushReachCells * ambushReachCells;
+            for (int y = -span; y <= span; y++)
+            for (int x = -span; x <= span; x++)
+            {
+                if (x * x + y * y > reachSqr) continue;
+                if (grid.GetTile(new Vector2Int(c.x + x, c.y + y)) == TileType.Reed) return true;
+            }
+            return false;
+        }
+
         /// <summary>
         /// Chỗ công trình mọc lên. Gốc toạ độ của ô đã được BuildSlotBaker đặt
         /// đúng cao độ mặt đất (hơi lún xuống phía thấp của dốc, để chân công
@@ -185,12 +236,16 @@ namespace BachDang.Gameplay
             return false;
         }
 
+        /// <summary>Công trình trên ô được tặng (doanh trại đầu trận) — bán không hoàn giá gốc.</summary>
+        public bool FreeBuilt { get; set; }
+
         /// <summary>Ghi nhận công trình vừa dựng lên ô.</summary>
         public void Place(GameObject structure, TowerData data)
         {
             Occupant = structure;
             OccupantData = data;
             UpgradeLevel = 0;
+            FreeBuilt = false;
 
             // Giữ ô lưới để không ra lệnh cho Ngô Quyền đứng vào giữa công trình.
             var grid = GridManager.Instance;
@@ -208,6 +263,7 @@ namespace BachDang.Gameplay
             Occupant = null;
             OccupantData = null;
             UpgradeLevel = 0;
+            FreeBuilt = false;
             ReleaseCell();
             Refresh();
         }
@@ -295,10 +351,13 @@ namespace BachDang.Gameplay
             }
         }
 
+        [Tooltip("Màu ô phục binh (cạnh lau sậy) khi đang cầm một tháp đặt được ở đó.")]
+        [SerializeField] Color ambushColor = new(0.35f, 0.75f, 0.95f, 0.65f);
+
         Color ColorFor(PadState s) => s switch
         {
             PadState.Hover => hoverColor,
-            PadState.Valid => validColor,
+            PadState.Valid => AmbushFor(holding) ? ambushColor : validColor,
             PadState.Invalid => invalidColor,
             PadState.Occupied => occupiedColor,
             _ => IsFree ? idleColor : occupiedColor
